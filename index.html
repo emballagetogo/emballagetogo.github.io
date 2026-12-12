@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0a84c8">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="i18n.js"></script>
+<script src="wilayas.js" defer></script>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -397,6 +398,7 @@ body.compact .hero h1{padding-inline:62px}
 .prodphoto img{display:block;width:100%;max-height:300px;object-fit:contain;background:#fff}
 .prodphoto .ptag,.cltag{position:absolute;top:10px;inset-inline-start:10px;background:rgba(15,53,80,.82);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px}
 .seg b,.seg small{display:block}.seg small{font-size:.75rem;font-weight:600;opacity:.8;margin-top:2px}
+select.locsel{width:100%}select.locsel:disabled{opacity:.6}
 .nophoto{display:grid;place-items:center;gap:6px;padding:26px 14px;text-align:center;color:var(--muted);background:var(--soft)}
 .nophoto span{font-size:2rem}.nophoto p{margin:0}
 .clbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:12px 14px;border:1.5px solid #cfe3f1;border-radius:16px;background:#f4faff;color:#0f3550;text-align:start;cursor:pointer}
@@ -512,7 +514,8 @@ body.compact .hero h1{padding-inline:62px}
       <div class="field"><label for="f-contact">اسم المسؤول</label><input id="f-contact"></div>
       <div class="field"><label for="f-phone">رقم الهاتف</label><input id="f-phone" inputmode="tel" class="ltr" placeholder="0555 12 34 56"></div>
       <div class="field"><label for="f-phone2">هاتف ثاني</label><input id="f-phone2" inputmode="tel" class="ltr"></div>
-      <div class="field"><label for="f-wilaya">الولاية</label><input id="f-wilaya"></div>
+      <div class="field"><label for="f-wilaya">الولاية</label><select id="f-wilaya" class="locsel" data-no-tr></select></div>
+      <div class="field"><label for="f-commune">البلدية</label><select id="f-commune" class="locsel" data-no-tr></select></div>
       <div class="field full"><label for="f-address">العنوان</label><input id="f-address"></div>
       <div class="field full"><label for="f-map">موقع الزبون في Google Maps</label>
         <div class="maprow"><input id="f-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="geoBtn">📍 موقعي الآن</button></div>
@@ -544,7 +547,8 @@ body.compact .hero h1{padding-inline:62px}
       <div class="field full"><label for="wh-name">اسم التاجر / المحل *</label><input id="wh-name"></div>
       <div class="field"><label for="wh-phone">رقم الهاتف</label><input id="wh-phone" inputmode="tel" class="ltr" placeholder="0555 12 34 56"></div>
       <div class="field"><label for="wh-phone2">هاتف ثاني</label><input id="wh-phone2" inputmode="tel" class="ltr"></div>
-      <div class="field"><label for="wh-wilaya">الولاية</label><input id="wh-wilaya"></div>
+      <div class="field"><label for="wh-wilaya">الولاية</label><select id="wh-wilaya" class="locsel" data-no-tr></select></div>
+      <div class="field"><label for="wh-commune">البلدية</label><select id="wh-commune" class="locsel" data-no-tr></select></div>
       <div class="field"><label for="wh-address">العنوان</label><input id="wh-address"></div>
       <div class="field full"><label for="wh-map">موقع المحل في Google Maps</label>
         <div class="maprow"><input id="wh-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="whGeoBtn">📍 موقعي الآن</button></div></div>
@@ -859,7 +863,7 @@ function highlight(text, q){
 function matches(c, q){
   if(!q) return true;
   const nq = norm(q), dq = digits(q);
-  const hay = norm([c.name,c.type,c.contact,c.wilaya,c.address,c.sizes,(whOf(c)||{}).name,c.shelf,c.board,productsOf(c).map(p=>[p.name,p.size,p.board,(p.designs||[]).map(d=>[d.ref,d.place,d.label].join(" ")).join(" "),(p.files||[]).map(f=>f.name).join(" ")].join(" ")).join(" ")].join(" "));
+  const hay = norm([c.name,c.type,c.contact,c.wilaya,c.commune,c.address,c.sizes,(whOf(c)||{}).name,c.shelf,c.board,productsOf(c).map(p=>[p.name,p.size,p.board,(p.designs||[]).map(d=>[d.ref,d.place,d.label].join(" ")).join(" "),(p.files||[]).map(f=>f.name).join(" ")].join(" ")).join(" ")].join(" "));
   if(hay.includes(nq)) return true;
   if(dq.length>=3 && (digits(c.phone).includes(dq) || digits(c.phone2).includes(dq))) return true;
   return false;
@@ -969,7 +973,7 @@ function renderList(){
     html += `<div class="results">` + list.map(c=>{
       const np=productsOf(c).length;
       const wo = whOf(c);
-      const sub = [c.type, c.wilaya, wo?"عن طريق "+wo.name:"", ROLE==="driver"?c.phone:(np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):"")].filter(Boolean).map(esc).join(" · ");
+      const sub = [c.type, [c.commune,c.wilaya].filter(Boolean).join("، "), wo?"عن طريق "+wo.name:"", ROLE==="driver"?c.phone:(np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):"")].filter(Boolean).map(esc).join(" · ");
       const mh=seesContact()?mapHref(c):"";
       return `<div class="rwrap"><a class="rrow" href="#c-${esc(c.id)}">
         <span class="rname">${highlight(c.name,q)}</span>
@@ -1005,7 +1009,7 @@ function renderDetail(c){
       <button class="btn small" type="button" data-copy="${esc([x.hex,x.ref].filter(Boolean).join(" "))}">نسخ</button>
     </div>`).join("") || `<p class="hint" style="margin:0">لم تُسجل ألوان لهذا المنتج.</p>`) : "";
   const phoneRow = ph => ph ? `<span class="phone"><a class="ltr" href="tel:${esc(digits(ph))}">${esc(ph)}</a><button class="btn small" type="button" data-copy="${esc(ph)}">نسخ</button></span>` : "";
-  const info = [["المسؤول", esc(c.contact)],["الهاتف", phoneRow(c.phone)],["هاتف ثاني", phoneRow(c.phone2)],["الولاية", esc(c.wilaya)],["العنوان", esc(c.address)]]
+  const info = [["المسؤول", esc(c.contact)],["الهاتف", phoneRow(c.phone)],["هاتف ثاني", phoneRow(c.phone2)],["الولاية", esc(c.wilaya)],["البلدية", esc(c.commune)],["العنوان", esc(c.address)]]
     .filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("");
   const logo = c.logo && c.logo.asset;
   const cd = designs[cur];
@@ -1326,7 +1330,25 @@ main.addEventListener("click", async e=>{
 });
 
 /* ---------- edit dialog ---------- */
-const F = ["name","type","contact","phone","phone2","wilaya","address","map","notes"];
+const F = ["name","type","contact","phone","phone2","address","map","notes"];
+/* wilaya + commune pickers (69 wilayas, 1541 communes from wilayas.js). Arabic names are stored. */
+function dzOpt(v,label,sel){ return `<option value="${esc(v)}"${sel?" selected":""}>${esc(label)}</option>`; }
+function fillCommunes(prefix, val){
+  const fr=window.LANG==="fr", w=(window.DZ||[]).find(x=>x[1]===$("#"+prefix+"-wilaya").value);
+  let h=dzOpt("", w?(fr?"— Commune —":"— اختر البلدية —"):(fr?"Choisissez d'abord la wilaya":"اختر الولاية أولاً"));
+  let found=false;
+  if(w) h+=(fr?[...w[3]].sort((a,b)=>a[1].localeCompare(b[1],"fr")):w[3]).map(c=>{ const sel=c[0]===val; if(sel) found=true; return dzOpt(c[0], fr?c[1]:c[0], sel); }).join("");
+  if(val && !found) h+=dzOpt(val,val,true);
+  $("#"+prefix+"-commune").innerHTML=h; $("#"+prefix+"-commune").disabled=!w && !val;
+}
+function setupLoc(prefix, wil, com){
+  const fr=window.LANG==="fr"; let found=false;
+  let h=dzOpt("", fr?"— Wilaya —":"— اختر الولاية —");
+  h+=(window.DZ||[]).map(w=>{ const sel=w[1]===wil; if(sel) found=true; return dzOpt(w[1], String(w[0]).padStart(2,"0")+" - "+(fr?w[2]:w[1]), sel); }).join("");
+  if(wil && !found) h+=dzOpt(wil,wil,true);
+  $("#"+prefix+"-wilaya").innerHTML=h; fillCommunes(prefix, com||"");
+}
+["f","wh"].forEach(p=>$("#"+p+"-wilaya").addEventListener("change", ()=>fillCommunes(p,"")));
 $("#addBtn").addEventListener("click", ()=>openEdit(null));
 $("#cancelBtn").addEventListener("click", closeEdit);
 $("#editOv").addEventListener("click", e=>{ if(e.target.id==="editOv") closeEdit(); });
@@ -1336,6 +1358,7 @@ function openEdit(c){
   editing = c ? {id:c.id, data:c} : null;
   $("#editTitle").textContent = c ? "تعديل: " + (c.name||"") : "زبون جديد";
   F.forEach(k=>{ $("#f-"+k).value = c ? (c[k]||"") : ""; });
+  setupLoc("f", c?c.wilaya:"", c?c.commune:"");
   if(!c && $("#q").value.trim()) $("#f-name").value = $("#q").value.trim();
   draftLogo = c && c.logo ? JSON.parse(JSON.stringify(c.logo)) : null;
   draftWh = c && c.source==="wholesale" ? (c.wholesalerId||null) : null;
@@ -1625,6 +1648,7 @@ $("#editForm").addEventListener("submit", async e=>{
   if(!db) return;
   const data = {};
   F.forEach(k=>{ data[k] = $("#f-"+k).value.trim(); });
+  data.wilaya = $("#f-wilaya").value; data.commune = $("#f-commune").value;
   if(!data.name){ $("#formErr").textContent="اكتب اسم الزبون قبل الحفظ."; $("#f-name").focus(); return; }
   data.products = editing ? productsOf(editing.data) : [];
   if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «مباشر»."; return; }
@@ -1656,7 +1680,7 @@ function mapHref(c){
   const ll = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(m);
   if(ll) return "https://www.google.com/maps/dir/?api=1&destination="+ll[1]+","+ll[2];
   if(/^https?:\/\//i.test(m)) return m;
-  const q=[c.name, c.address, c.wilaya].filter(Boolean).join(" ");
+  const q=[c.name, c.address, c.commune, c.wilaya].filter(Boolean).join(" ");
   return (c.address||c.wilaya) ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q) : "";
 }
 function hasExactMap(c){ return !!String(c.map||"").trim(); }
@@ -2082,7 +2106,7 @@ function renderWholesaler(w){
       <dl class="info">
         ${w.phone?`<dt>الهاتف</dt><dd>${phoneActions(w.phone)}</dd>`:""}
         ${w.phone2?`<dt>هاتف ثاني</dt><dd>${phoneActions(w.phone2)}</dd>`:""}
-        ${w.wilaya?`<dt>الولاية</dt><dd>${esc(w.wilaya)}</dd>`:""}
+        ${w.wilaya?`<dt>الولاية</dt><dd>${esc(w.wilaya)}</dd>`:""}${w.commune?`<dt>البلدية</dt><dd>${esc(w.commune)}</dd>`:""}
         ${w.address?`<dt>العنوان</dt><dd>${esc(w.address)}</dd>`:""}
       </dl>
       ${w.notes?`<p class="notes">${esc(w.notes)}</p>`:""}
@@ -2099,7 +2123,8 @@ let whCtx=null, whDelArmed=false, whAfterSave=null;
 function openWh(w, after){
   whCtx={id:w?w.id:null}; whAfterSave=after||null; whDelArmed=false;
   $("#whTitle").textContent = w ? "تعديل: "+w.name : "تاجر جملة جديد";
-  ["name","phone","phone2","wilaya","address","map","notes"].forEach(k=>$("#wh-"+k).value = w ? (w[k]||"") : "");
+  ["name","phone","phone2","address","map","notes"].forEach(k=>$("#wh-"+k).value = w ? (w[k]||"") : "");
+  setupLoc("wh", w?w.wilaya:"", w?w.commune:"");
   $("#whDel").hidden = !w || !canDelete(); $("#whDel").textContent="حذف التاجر";
   $("#whErr").textContent="";
   $("#whOv").classList.add("open"); setTimeout(()=>$("#wh-name").focus(),30);
@@ -2115,7 +2140,7 @@ $("#whGeoBtn").addEventListener("click", ()=>{
 });
 $("#whForm").addEventListener("submit", async e=>{
   e.preventDefault(); if(!whCtx) return;
-  const row={}; ["name","phone","phone2","wilaya","address","map","notes"].forEach(k=>row[k]=$("#wh-"+k).value.trim());
+  const row={}; ["name","phone","phone2","wilaya","commune","address","map","notes"].forEach(k=>row[k]=$("#wh-"+k).value.trim());
   if(!row.name){ $("#whErr").textContent="اكتب اسم التاجر."; return; }
   $("#whSave").disabled=true;
   const res = whCtx.id ? await sb.from("wholesalers").update(row).eq("id", whCtx.id).select().single()

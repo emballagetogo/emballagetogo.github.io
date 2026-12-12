@@ -86,6 +86,7 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "البلدية": "Commune",
     "مباشر": "Direct",
     "غير مباشر": "Indirect",
     "يتعامل مع الشركة مباشرة": "Traite directement avec l'entreprise",
