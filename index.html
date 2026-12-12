@@ -880,6 +880,15 @@ function renderPills(){
   const p=(v,label,n)=>`<button type="button" class="pill${view===v?" on":""}${(v!=="all"&&n)?" hot":""}" data-view="${v}">${label} <b>${n}</b></button>`;
   box.innerHTML = p("all","كل الزبائن",clients.length) + (canSeeWholesale()?p("wholesale","تجار الجملة",wholesalers.length):"");
 }
+// tap the logo (or title) at the top: back to the home screen with the search box
+document.querySelectorAll(".hero .logowrap, .hero h1").forEach(el=>{
+  el.style.cursor="pointer"; el.setAttribute("role","link"); el.setAttribute("aria-label","الصفحة الرئيسية");
+  el.addEventListener("click", ()=>{
+    view=null; $("#q").value="";
+    if(location.hash) history.pushState(null,"",location.pathname+location.search);
+    render(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
 $("#pills").addEventListener("click", e=>{
   const b=e.target.closest("[data-view]"); if(!b) return;
   view = view===b.dataset.view ? null : b.dataset.view;
