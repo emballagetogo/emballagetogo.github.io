@@ -344,6 +344,8 @@ a.btn{text-decoration:none}
 .wfull .wact{justify-content:flex-start}
 .pwbox{display:grid;gap:6px}
 .pwbox input{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;letter-spacing:1px;min-width:0;flex:1}
+.noimg{width:72px;height:72px;border-radius:10px;background:var(--soft);border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--muted);text-align:center}
+.thumbtxt{display:flex;align-items:center;justify-content:center;height:100%;font-size:.7rem;font-weight:800;color:var(--ink);padding:2px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -467,6 +469,9 @@ a.btn{text-decoration:none}
       </div>
       <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="33×33×4 سم"></div>
       <div class="field"><label for="p-board">نوع الكرتون / الورق</label><input id="p-board" placeholder="كرافت بني، أبيض مقوى، E-flute…"></div>
+      <div class="field full" id="pMapField"><label for="p-map">موقع الزبون في Google Maps</label>
+        <div class="maprow"><input id="p-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="pGeoBtn">📍 موقعي الآن</button></div>
+      </div>
       <div class="field full"><label for="p-notes">ملاحظات المنتج</label><input id="p-notes" placeholder="عدد الألوان، وجه أو وجهين، الكمية المعتادة…"></div>
     </div>
     <div class="fsec">
@@ -481,6 +486,7 @@ a.btn{text-decoration:none}
       <div class="suggest" id="suggest" hidden></div>
       <h3 style="font-size:.95rem">الكليشيهات: الاسم والمرجع ومكان التخزين</h3>
       <div id="designList" class="colors"></div>
+      <div><button type="button" class="btn small primary" id="addCliche">+ إضافة كليشي (الاسم والمرجع ومكان التخزين)</button></div>
     </div>
 
     <div class="fsec">
@@ -650,6 +656,7 @@ function textOn(hex){
   return (r*299+g*587+b*114)/1000 > 150 ? "#111" : "#fff";
 }
 function imgSrc(d){ return d && d.asset ? blobUrl(d.asset) : (d && d.url) || ""; }
+function hasImg(d){ return !!(d && (d.asset || d.url || d._preview)); }
 function fmtDate(ms){ if(!ms) return ""; try{ return new Date(ms).toLocaleDateString("ar-DZ",{year:"numeric",month:"long",day:"numeric"}); }catch(e){ return ""; } }
 
 /* Box-top mock drawn from the client's colors when no cliché image exists yet */
@@ -865,7 +872,7 @@ function renderDetail(c){
   if(currentImg < 0 || currentImg >= designs.length) currentImg = p ? curIndex(p) : 0;
   const d = designs[currentImg];
   const cur = designs.length ? curIndex(p) : -1;
-  const thumbs = designs.length>1 ? `<div class="thumbs">${designs.map((x,i)=>`<button type="button" data-img="${i}" aria-current="${i===currentImg}" aria-label="${esc(x.label||("كليشي "+(i+1)))}"><img src="${esc(imgSrc(x))}" alt="">${i===cur?`<i class="tk">المعتمد</i>`:""}</button>`).join("")}</div>` : "";
+  const thumbs = designs.length>1 ? `<div class="thumbs">${designs.map((x,i)=>`<button type="button" data-img="${i}" aria-current="${i===currentImg}" aria-label="${esc(x.label||("كليشي "+(i+1)))}">${hasImg(x)?`<img src="${esc(imgSrc(x))}" alt="">`:`<span class="thumbtxt">${esc(x.ref||x.label||("كليشي "+(i+1)))}</span>`}${i===cur?`<i class="tk">المعتمد</i>`:""}</button>`).join("")}</div>` : "";
   const colors = p ? ((p.colors||[]).map(x=>`<div class="crow">
       <span class="big" style="background:${validHex(x.hex)?x.hex:"transparent"}"></span>
       <div><div class="cn">${esc(x.name||"لون")}</div><div class="cc">${esc((x.hex||"").toUpperCase())}${x.ref?" · "+esc(x.ref):""}</div></div>
@@ -878,7 +885,7 @@ function renderDetail(c){
   const cd = designs[cur];
   const tabs = prods.map(x=>{ const xd=(x.designs||[])[curIndex(x)];
     return `<button type="button" class="ptab" data-prod="${esc(x.id)}" aria-current="${p&&x.id===p.id}">
-      <span class="pimg">${xd?`<img src="${esc(imgSrc(xd))}" alt="">`:""}</span>
+      <span class="pimg">${hasImg(xd)?`<img src="${esc(imgSrc(xd))}" alt="">`:""}</span>
       <span class="ptxt"><b>${esc(x.name||"منتج")}</b>${x.size?`<small>${esc(x.size)}</small>`:""}</span></button>`; }).join("");
 
   let prodPanel = "";
@@ -887,7 +894,7 @@ function renderDetail(c){
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
         <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">البطاقة التقنية PDF</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div>
-      ${d ? `<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="كليشي ${esc(p.name)}"></a>
+      ${d ? `${hasImg(d)?`<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="كليشي ${esc(p.name)}"></a>`:`<div class="cliche big empty-cl"><p>لا توجد صورة لهذا الكليشي بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الصورة</button>`:""}</div>`}
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
           <span>${d.date?"رُفع "+fmtDate(d.date):""}</span>${designs.length>1?(currentImg===cur?`<span class="okb">المعتمد</span>`:`<span class="oldb">نسخة قديمة</span>`):""}</div>
           ${canUpload()&&designs.length>1&&currentImg!==cur?`<div class="factions"><button class="btn small" type="button" data-setcur="${currentImg}">اجعله المعتمد</button></div>`:""}</div>${thumbs}`
@@ -1196,14 +1203,14 @@ function drawColors(){
 }
 function drawDesigns(){
   $("#designList").innerHTML = draftDesigns.map((x,i)=>`<div class="drow2">
-    <img src="${esc(x._preview||imgSrc(x))}" alt="">
+    ${hasImg(x)?`<img src="${esc(x._preview||imgSrc(x))}" alt="">`:`<div class="noimg">بدون صورة</div>`}
     <div class="dfields">
       <input type="text" value="${esc(x.label||"")}" placeholder="اسم الكليشي: الوجه العلوي 33×33" data-di="${i}" data-k="label" aria-label="اسم الكليشي ${i+1}">
       <input type="text" dir="auto" value="${esc(x.ref||"")}" placeholder="مرجع الكليشي (مثلاً CL-0245)" data-di="${i}" data-k="ref" aria-label="مرجع الكليشي ${i+1}">
       <input type="text" value="${esc(x.place||"")}" placeholder="مكان التخزين: رف B – صندوق 3" data-di="${i}" data-k="place" aria-label="مكان تخزين الكليشي ${i+1}">
     </div>
     ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(x.asset)))?`<button type="button" class="btn small" data-rmd="${i}" aria-label="إزالة الكليشي">✕</button>`:"<span></span>"}
-  </div>`).join("") || `<p class="hint" style="margin:0">ارفع صورة أو ملف الكليشي أعلاه، ثم اكتب مرجعه ومكان تخزينه هنا.</p>`;
+  </div>`).join("") || `<p class="hint" style="margin:0">لا توجد كليشيهات بعد. اضغط «+ إضافة كليشي» لتكتب اسمه ومرجعه ومكان تخزينه، أو ارفع صورته أو ملفه أعلاه.</p>`;
 }
 function drawFiles(){
   $("#fileList").innerHTML = draftFiles.map((f,i)=>{ const e=extOf(f.name); return `<div class="frow edit">
@@ -1773,6 +1780,8 @@ function openProduct(c, p){
   $("#p-size").value = p ? (p.size||"") : "";
   $("#p-board").value = p ? (p.board||"") : "";
   $("#p-notes").value = p ? (p.notes||"") : "";
+  $("#pMapField").hidden = !canEdit();
+  $("#p-map").value = c.map || "";
   draftDesigns = p ? JSON.parse(JSON.stringify(p.designs||[])) : [];
   draftFiles = p ? JSON.parse(JSON.stringify(p.files||[])) : [];
   draftColors = p ? JSON.parse(JSON.stringify(p.colors||[])) : [];
@@ -1785,6 +1794,17 @@ function openProduct(c, p){
   $("#prodOv").classList.add("open");
   setTimeout(()=>$("#p-name").focus(),30);
 }
+$("#addCliche").addEventListener("click", ()=>{
+  draftDesigns.push({ asset:"", url:"", label:"", ref:"", place:"", date:Date.now() });
+  drawDesigns();
+  const ins=$("#designList").querySelectorAll('input[data-k="label"]'); if(ins.length) ins[ins.length-1].focus();
+});
+$("#pGeoBtn").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ toast("الهاتف لا يدعم تحديد الموقع"); return; }
+  const b=$("#pGeoBtn"); b.disabled=true; b.textContent="جارٍ التحديد…";
+  navigator.geolocation.getCurrentPosition(p=>{ $("#p-map").value="https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6); b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تم تحديد الموقع"); },
+    ()=>{ b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
+});
 function closeProduct(){ $("#prodOv").classList.remove("open"); prodCtx=null; }
 $("#prodCancel").addEventListener("click", closeProduct);
 $("#prodOv").addEventListener("click", e=>{ if(e.target.id==="prodOv") closeProduct(); });
@@ -1794,14 +1814,17 @@ $("#prodForm").addEventListener("submit", async e=>{
   if(!name){ $("#prodErr").textContent="اكتب اسم المنتج، مثلاً: علبة بيتزا."; $("#p-name").focus(); return; }
   const c = clients.find(x=>x.id===prodCtx.cid) || {id:prodCtx.cid, products:[]};
   const prod = {id:prodCtx.pid||rid(), name, size:$("#p-size").value.trim(), board:$("#p-board").value.trim(), notes:$("#p-notes").value.trim(),
-    designs: draftDesigns.map(d=>({asset:d.asset||"", url:d.asset?"":(d.url||""), label:(d.label||"").trim(), ref:(d.ref||"").trim(), place:(d.place||"").trim(), date:d.date||Date.now(), current:!!d.current})),
+    designs: draftDesigns.filter(d=>d.asset||d.url||(d.label||"").trim()||(d.ref||"").trim()||(d.place||"").trim()).map(d=>({asset:d.asset||"", url:d.asset?"":(d.url||""), label:(d.label||"").trim(), ref:(d.ref||"").trim(), place:(d.place||"").trim(), date:d.date||Date.now(), current:!!d.current})),
     files: draftFiles.map(f=>{ const o={asset:f.asset, name:f.name||"file", size:f.size||0, label:(f.label||"").trim()}; if(f.enc) o.enc=f.enc; return o; }),
     colors: draftColors.filter(k=>validHex(k.hex)).map(k=>({hex:k.hex.toLowerCase(), name:(k.name||"").trim(), ref:(k.ref||"").trim()}))};
   const list = productsOf(c).slice(); const i=list.findIndex(x=>x.id===prod.id);
   if(i>=0) list[i]=prod; else list.push(prod);
   const btn=$("#prodSave"); btn.disabled=true;
   try{
-    await saveClient(c,{products:list, designs:[], files:[], colors:[]});
+    const patch = {products:list, designs:[], files:[], colors:[]};
+    const newMap = $("#p-map").value.trim();
+    if(canEdit() && newMap !== (c.map||"")) patch.map = newMap;
+    await saveClient(c, patch);
     selProd=prod.id; currentImg=-1; closeProduct(); toast("تم حفظ المنتج");
   }catch(err){ $("#prodErr").textContent = err&&err.code==="invalid_argument" ? "ليست لديك صلاحية التعديل." : "تعذر الحفظ الآن، أعد المحاولة."; }
   finally{ btn.disabled=false; }
