@@ -86,6 +86,8 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "يرى الزبائن، ويرفع ملفات التصميم وصورة المنتج، ويحدد الألوان. لا يضيف ولا يعدّل ولا يحذف أي شيء آخر، ولا يستطيع حذف تصميم أو صورة بعد رفعها.": "Voit les clients, ajoute les fichiers de design et la photo du produit, et définit les couleurs. N'ajoute, ne modifie et ne supprime rien d'autre, et ne peut pas supprimer un design ou une photo après l'ajout.",
+    "رفع التصميم والصورة": "Ajouter design et photo",
     "يرى الزبائن ويرفع ملفات التصميم فقط. لا يضيف ولا يعدّل ولا يحذف أي شيء آخر، ولا يستطيع حذف تصميم بعد رفعه.": "Voit les clients et ajoute uniquement des fichiers de design. N'ajoute, ne modifie et ne supprime rien d'autre, et ne peut pas supprimer un design après l'avoir ajouté.",
     "رفع ملف التصميم (PDF · AI · DXF · EPS · SVG · CDR)": "Ajouter le fichier du design (PDF · AI · DXF · EPS · SVG · CDR)",
     "عرض": "Afficher",
