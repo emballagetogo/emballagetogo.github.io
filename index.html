@@ -304,23 +304,81 @@ body.compact .hero h1{align-self:stretch;text-align:center;line-height:48px;marg
 .adminrow{display:flex;gap:6px;align-items:center;font-size:.85rem;opacity:.85}
 body.locked .hero,body.locked main,body.locked .bottombar{visibility:hidden}
 body:not(.home) .adminrow{display:none}
+
+.lockpane{width:100%;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.authtabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.14);border-radius:16px;padding:4px;gap:4px}
+.atab{border:0;border-radius:12px;padding:10px;background:transparent;color:#fff;font-weight:800}
+.atab.on{background:#fff;color:var(--brand)}
+.lockmsg{margin:0;font-size:1.05rem;line-height:1.8;background:rgba(255,255,255,.14);border-radius:16px;padding:16px}
+.lockfields input[dir="ltr"]{text-align:center}
+.adminrow{flex-wrap:wrap;justify-content:center}
+.adminrow #whoami{font-weight:700}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.wmain{display:grid;gap:2px}
+.wmain .ltr{color:var(--muted);font-size:.85rem}
+.wsub{color:var(--muted);font-size:.82rem}
+.wact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rolesel{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700}
+.rolechip{background:#0f3550;color:#fff;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.85rem}
+.roles-help{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:.88rem;color:var(--muted)}
+.roles-help p{margin:4px 0}
+.maprow{display:flex;gap:8px}
+.maprow input{flex:1;min-width:0}
+.gobtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#34a853,#1e8e3e);color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:11px 18px;box-shadow:0 6px 16px rgba(30,142,62,.3);justify-self:start}
+@media (max-width:760px){.gobtn{justify-self:stretch}}
+.rwrap{display:flex;gap:8px;align-items:stretch}
+.rwrap .rrow{flex:1;min-width:0}
+.rmap{flex:none;width:58px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:16px;text-decoration:none;font-size:1.5rem;box-shadow:0 6px 18px rgba(0,40,80,.18)}
 </style>
 </head>
 <body>
 <div class="lock" id="lock" hidden>
-  <form class="lockcard" id="lockForm" novalidate>
+  <div class="lockcard">
     <div class="logowrap"><img class="logo" src="data:image/png;base64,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" alt="Emballage To Go"></div>
     <h1>Emballage To Go Library</h1>
-    <p class="locksub" id="lockSub">أدخل كلمة السر للدخول</p>
-    <div class="lockfields">
-      <input id="lockPw" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر">
-      <input id="lockPw2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة السر" aria-label="تأكيد كلمة السر" hidden>
+
+    <form id="authForm" class="lockpane" novalidate>
+      <div class="authtabs" role="tablist">
+        <button type="button" class="atab on" data-mode="login" role="tab">دخول</button>
+        <button type="button" class="atab" data-mode="signup" role="tab">حساب جديد</button>
+      </div>
+      <div class="lockfields">
+        <input id="aEmail" type="email" autocomplete="email" placeholder="الإيميل" aria-label="الإيميل" dir="ltr">
+        <input id="aPw" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر">
+        <input id="aPw2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة السر" aria-label="تأكيد كلمة السر" hidden>
+      </div>
+      <p class="lockerr" id="aErr" role="alert"></p>
+      <button class="lockbtn" type="submit" id="aBtn">دخول</button>
+    </form>
+
+    <form id="profForm" class="lockpane" novalidate hidden>
+      <p class="locksub">أكمل معلوماتك</p>
+      <div class="lockfields">
+        <input id="pfName" autocomplete="name" placeholder="الاسم واللقب" aria-label="الاسم واللقب">
+        <input id="pfPhone" inputmode="tel" autocomplete="tel" placeholder="رقم الهاتف" aria-label="رقم الهاتف" dir="ltr">
+        <input id="pfJob" list="jobs" placeholder="الوظيفة: مصمم، طباعة، سائق، مبيعات…" aria-label="الوظيفة">
+        <datalist id="jobs"><option value="مصمم"><option value="طباعة"><option value="سائق"><option value="مبيعات"><option value="مخزن"><option value="محاسبة"></datalist>
+      </div>
+      <p class="lockerr" id="pfErr" role="alert"></p>
+      <button class="lockbtn" type="submit" id="pfBtn">حفظ</button>
+    </form>
+
+    <form id="pwForm" class="lockpane" novalidate hidden>
+      <p class="locksub">كلمة السر الجديدة</p>
+      <div class="lockfields">
+        <input id="npw" type="password" autocomplete="new-password" placeholder="كلمة السر الجديدة" aria-label="كلمة السر الجديدة">
+        <input id="npw2" type="password" autocomplete="new-password" placeholder="أعد كتابتها" aria-label="تأكيد كلمة السر الجديدة">
+      </div>
+      <p class="lockerr" id="npwErr" role="alert"></p>
+      <button class="lockbtn" type="submit" id="npwBtn">حفظ كلمة السر</button>
+      <button class="locklink" type="button" id="npwCancel">إلغاء</button>
+    </form>
+
+    <div id="msgPane" class="lockpane" hidden>
+      <p class="lockmsg" id="msgText"></p>
+      <button class="locklink" type="button" id="msgLogout">تسجيل الخروج</button>
     </div>
-    <label class="remember" id="rememberRow"><input type="checkbox" id="lockRemember" checked> تذكرني على هذا الجهاز</label>
-    <p class="lockerr" id="lockErr" role="alert"></p>
-    <button class="lockbtn" type="submit" id="lockBtn">دخول</button>
-    <button class="locklink" type="button" id="lockCancel" hidden>إلغاء</button>
-  </form>
+  </div>
 </div>
 <header class="hero">
   <div class="wrap heroin">
@@ -335,7 +393,12 @@ body:not(.home) .adminrow{display:none}
     </div>
     <div class="pills" id="pills"></div>
     <p class="shint">بالاسم أو رقم الهاتف أو الولاية، مثلاً: بيتزا تايم</p>
-    <div class="adminrow" id="adminRow" hidden><button type="button" class="locklink" id="lockNow">قفل</button><span>·</span><button type="button" class="locklink" id="changePw">تغيير كلمة السر</button></div>
+    <div class="adminrow" id="adminRow" hidden>
+      <span id="whoami"></span><span>·</span>
+      <button type="button" class="locklink" id="settingsBtn" hidden>الإعدادات</button><span id="setSep" hidden>·</span>
+      <button type="button" class="locklink" id="changePw">كلمة السر</button><span>·</span>
+      <button type="button" class="locklink" id="lockNow">خروج</button>
+    </div>
   </div>
 </header>
 
@@ -355,6 +418,10 @@ body:not(.home) .adminrow{display:none}
       <div class="field"><label for="f-phone2">هاتف ثاني</label><input id="f-phone2" inputmode="tel" class="ltr"></div>
       <div class="field"><label for="f-wilaya">الولاية</label><input id="f-wilaya"></div>
       <div class="field full"><label for="f-address">العنوان</label><input id="f-address"></div>
+      <div class="field full"><label for="f-map">موقع الزبون في Google Maps</label>
+        <div class="maprow"><input id="f-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="geoBtn">📍 موقعي الآن</button></div>
+        <span class="hint">من Google Maps: اضغط على مكان المحل ← مشاركة ← نسخ الرابط. أو إذا كنت عند الزبون الآن، اضغط «موقعي الآن».</span>
+      </div>
       <div class="field full"><label for="f-notes">ملاحظات عامة</label><textarea id="f-notes"></textarea></div>
     </div>
 
@@ -458,7 +525,7 @@ body:not(.home) .adminrow{display:none}
 "use strict";
 const C = window.ETG_CONFIG || {};
 const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-window.sb = sb; window.TEAM_EMAIL = C.TEAM_EMAIL;
+window.sb = sb; window.TEAM_EMAIL = C.TEAM_EMAIL; window.ROLE = "none";
 const BUCKET = "files";
 window.blobUrl = id => id ? `${C.SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${String(id).split("/").map(encodeURIComponent).join("/")}` : "";
 let resolveAuth; window.authReady = new Promise(r => resolveAuth = r);
@@ -519,7 +586,7 @@ const downloads = {
     return { status: "saved" };
   }
 };
-const user = { isOwner: async()=>true, canEdit: async()=>true, can: async()=>true, id: async()=>null };
+const user = { isOwner: async()=>window.ROLE==="admin", canEdit: async()=>["admin","editor"].includes(window.ROLE), can: async()=>["admin","editor","designer"].includes(window.ROLE), id: async()=>null };
 window.claude = { use: async name => {
   await window.authReady;
   return ({ db, assets, downloads, user })[name] || null;
@@ -609,12 +676,13 @@ function boxSvg(c){
 })();
 
 /* ---------- routing ---------- */
-window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; if(location.hash==="#settings") workers=null; render(); window.scrollTo(0,0); });
 function currentId(){ const h=location.hash.slice(1); return h.startsWith("c-") ? h.slice(2) : null; }
 
 /* ---------- render ---------- */
 function render(){
-  $("#addBtn").disabled = !db || !canWrite;
+  $("#addBtn").hidden = !canUpload(); $("#addBtn").disabled = !db;
+  if(location.hash==="#settings"){ document.body.classList.remove("home"); document.body.classList.add("compact","in-detail"); renderSettings(); return; }
   const id = currentId();
   const inDetail = !!(id && clients.find(x=>x.id===id));
   document.body.classList.toggle("in-detail", inDetail);
@@ -752,10 +820,11 @@ function renderList(){
     html += `<div class="results">` + list.map(c=>{
       const np=productsOf(c).length;
       const sub = [c.type, c.wilaya, np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):""].filter(Boolean).map(esc).join(" · ");
-      return `<a class="rrow" href="#c-${esc(c.id)}">
+      const mh=mapHref(c);
+      return `<div class="rwrap"><a class="rrow" href="#c-${esc(c.id)}">
         <span class="rname">${highlight(c.name,q)}</span>
         ${sub?`<span class="rsub">${sub}</span>`:""}
-        <span class="rgo" aria-hidden="true">‹</span></a>`;
+        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="الذهاب إلى ${esc(c.name)} في Google Maps" title="Google Maps">📍</a>`:""}</div>`;
     }).join("") + `</div>`;
   }
   main.innerHTML = html + `</div>`;
@@ -799,13 +868,13 @@ function renderDetail(c){
   if(p){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
-        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">البطاقة التقنية PDF</button>${canWrite?`<button class="btn small" type="button" id="editProd">تعديل المنتج</button>`:""}</div></div>
+        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">البطاقة التقنية PDF</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div>
       ${d ? `<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="كليشي ${esc(p.name)}"></a>
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
           <span>${d.date?"رُفع "+fmtDate(d.date):""}</span>${designs.length>1?(currentImg===cur?`<span class="okb">المعتمد</span>`:`<span class="oldb">نسخة قديمة</span>`):""}</div>
-          ${canWrite&&designs.length>1&&currentImg!==cur?`<div class="factions"><button class="btn small" type="button" data-setcur="${currentImg}">اجعله المعتمد</button></div>`:""}</div>${thumbs}`
-        : `<div class="cliche big empty-cl"><p>لم يُرفع كليشي لهذا المنتج بعد.</p>${canWrite?`<button class="btn primary small" type="button" id="editProd2">رفع الكليشي</button>`:""}</div>`}
+          ${canUpload()&&designs.length>1&&currentImg!==cur?`<div class="factions"><button class="btn small" type="button" data-setcur="${currentImg}">اجعله المعتمد</button></div>`:""}</div>${thumbs}`
+        : `<div class="cliche big empty-cl"><p>لم يُرفع كليشي لهذا المنتج بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الكليشي</button>`:""}</div>`}
       ${p.notes?`<p class="notes">${esc(p.notes)}</p>`:""}
       <h3>الألوان ${p.colors&&p.colors.length?`(${p.colors.length})`:""}</h3>
       <div class="colors">${colors}</div>
@@ -821,16 +890,17 @@ function renderDetail(c){
       <div class="idtext">
         <h2>${esc(c.name)}</h2>
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
+        ${mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
-          <button class="btn small" type="button" id="editBtn" ${canWrite?"":"disabled"}>تعديل الزبون</button>
-          <button class="btn small danger" type="button" id="delBtn" ${canWrite?"":"disabled"}>حذف</button>
+          ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
+          ${canDelete()?`<button class="btn small danger" type="button" id="delBtn">حذف</button>`:""}
         </div>
       </div>
     </div>
 
     <div class="prodbar">
-      <div class="phead"><h3>المنتجات (${prods.length})</h3>${canWrite?`<button class="btn small addprod" type="button" id="newProd">+ منتج جديد</button>`:""}</div>
+      <div class="phead"><h3>المنتجات (${prods.length})</h3>${canUpload()?`<button class="btn small addprod" type="button" id="newProd">+ منتج جديد</button>`:""}</div>
       ${prods.length?`<div class="ptabs">${tabs}</div>`:`<div class="empty">لا توجد منتجات بعد. أضف أول منتج: علبة بيتزا، علبة تاكوس، علبة حلويات…</div>`}
     </div>
 
@@ -1050,6 +1120,7 @@ main.addEventListener("click", async e=>{
   const cp = e.target.closest("[data-copy]");
   if(cp){ try{ await navigator.clipboard.writeText(cp.dataset.copy); toast("تم النسخ"); }catch(err){ toast("تعذر النسخ، انسخه يدوياً"); } return; }
   const cur = clients.find(x=>x.id===currentId());
+  if(cur && e.target.closest("[data-addmap]")){ openEdit(cur); setTimeout(()=>$("#f-map").focus(),80); return; }
   if(cur){
     const pt=e.target.closest("[data-prod]"); if(pt){ selProd=pt.dataset.prod; currentImg=-1; render(); return; }
     if(e.target.closest("#newProd")){ openProduct(cur,null); return; }
@@ -1078,7 +1149,7 @@ main.addEventListener("click", async e=>{
 });
 
 /* ---------- edit dialog ---------- */
-const F = ["name","type","contact","phone","phone2","wilaya","address","notes"];
+const F = ["name","type","contact","phone","phone2","wilaya","address","map","notes"];
 $("#addBtn").addEventListener("click", ()=>openEdit(null));
 $("#cancelBtn").addEventListener("click", closeEdit);
 $("#editOv").addEventListener("click", e=>{ if(e.target.id==="editOv") closeEdit(); });
@@ -1114,7 +1185,7 @@ function drawDesigns(){
       <input type="text" dir="auto" value="${esc(x.ref||"")}" placeholder="مرجع الكليشي (مثلاً CL-0245)" data-di="${i}" data-k="ref" aria-label="مرجع الكليشي ${i+1}">
       <input type="text" value="${esc(x.place||"")}" placeholder="مكان التخزين: رف B – صندوق 3" data-di="${i}" data-k="place" aria-label="مكان تخزين الكليشي ${i+1}">
     </div>
-    <button type="button" class="btn small" data-rmd="${i}" aria-label="إزالة الكليشي">✕</button>
+    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(x.asset)))?`<button type="button" class="btn small" data-rmd="${i}" aria-label="إزالة الكليشي">✕</button>`:"<span></span>"}
   </div>`).join("") || `<p class="hint" style="margin:0">ارفع صورة أو ملف الكليشي أعلاه، ثم اكتب مرجعه ومكان تخزينه هنا.</p>`;
 }
 function drawFiles(){
@@ -1122,7 +1193,7 @@ function drawFiles(){
     <span class="badge ${esc(e)}">${esc(e.toUpperCase()||"?")}</span>
     <div class="fn">${esc(f.name)}<div class="fs">${fmtSize(f.size)}</div></div>
     <input type="text" value="${esc(f.label||"")}" placeholder="${esc(KIND_HINT[e]||"وصف الملف")}" data-fi="${i}" aria-label="وصف ${esc(f.name)}">
-    <button type="button" class="btn small" data-rmf="${i}" aria-label="إزالة الملف">✕</button></div>`; }).join("") || `<p class="hint" style="margin:0">لا توجد ملفات بعد.</p>`;
+    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(f.asset)))?`<button type="button" class="btn small" data-rmf="${i}" aria-label="إزالة الملف">✕</button>`:"<span></span>"}</div>`; }).join("") || `<p class="hint" style="margin:0">لا توجد ملفات بعد.</p>`;
 }
 function drawLogo(){
   $("#logoBox").innerHTML = draftLogo ? `<div class="checker"><img src="${esc(draftLogo._preview||blobUrl(draftLogo.asset))}" alt="الشعار"></div>
@@ -1373,55 +1444,190 @@ $("#editForm").addEventListener("submit", async e=>{
 });
 
 
-/* ---------- password lock (Supabase Auth, one shared team account) ---------- */
-let lockMode="loading";
-function showLock(mode){
-  lockMode=mode;
-  const L=$("#lock");
-  if(mode==="open"){ L.hidden=true; document.body.classList.remove("locked"); $("#adminRow").hidden=false; return; }
-  L.hidden=false; document.body.classList.add("locked");
-  $("#lockErr").textContent=""; $("#lockPw").value=""; $("#lockPw2").value="";
-  const two = mode==="change";
-  $("#lockPw2").hidden=!two; $("#rememberRow").hidden=true; $("#lockCancel").hidden = mode!=="change";
-  $("#lockPw").hidden = mode==="loading"; $("#lockBtn").hidden = mode==="loading";
-  $("#lockPw").setAttribute("autocomplete", two?"new-password":"current-password");
-  $("#lockSub").textContent = mode==="loading" ? "جارٍ التحميل…" : mode==="enter" ? "أدخل كلمة السر للدخول" : "اكتب كلمة السر الجديدة لكل الفريق";
-  $("#lockBtn").textContent = mode==="enter" ? "دخول" : "حفظ كلمة السر";
-  $("#lockPw").placeholder = two ? "كلمة السر الجديدة" : "كلمة السر";
-  if(mode!=="loading") setTimeout(()=>$("#lockPw").focus(),50);
+/* ---------- Google Maps location ---------- */
+function mapHref(c){
+  const m = String(c.map||"").trim();
+  const ll = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(m);
+  if(ll) return "https://www.google.com/maps/dir/?api=1&destination="+ll[1]+","+ll[2];
+  if(/^https?:\/\//i.test(m)) return m;
+  const q=[c.name, c.address, c.wilaya].filter(Boolean).join(" ");
+  return (c.address||c.wilaya) ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q) : "";
 }
-(async function initLock(){
-  showLock("loading");
-  try{
-    const { data } = await sb.auth.getSession();
-    if(data && data.session){ showLock("open"); markAuthed(); } else showLock("enter");
-  }catch(e){ showLock("enter"); }
-})();
-$("#lockForm").addEventListener("submit", async e=>{
-  e.preventDefault();
-  const pw=$("#lockPw").value, btn=$("#lockBtn");
-  if(lockMode==="enter"){
-    if(!pw){ $("#lockErr").textContent="اكتب كلمة السر."; return; }
-    btn.disabled=true;
-    const { error } = await sb.auth.signInWithPassword({ email: TEAM_EMAIL, password: pw });
-    btn.disabled=false;
-    if(error){ $("#lockErr").textContent = /invalid/i.test(error.message) ? "كلمة السر غير صحيحة." : "تعذر الدخول: تحقق من الإنترنت."; $("#lockPw").select(); return; }
-    showLock("open"); markAuthed();
-    return;
-  }
-  if(lockMode==="change"){
-    if(pw.length<6){ $("#lockErr").textContent="كلمة السر يجب أن تكون 6 أحرف على الأقل."; return; }
-    if(pw!==$("#lockPw2").value){ $("#lockErr").textContent="كلمتا السر غير متطابقتين."; return; }
-    btn.disabled=true;
-    const { error } = await sb.auth.updateUser({ password: pw });
-    btn.disabled=false;
-    if(error){ $("#lockErr").textContent="تعذر تغيير كلمة السر، أعد المحاولة."; return; }
-    showLock("open"); toast("تم تغيير كلمة السر. أعطها لأعضاء الفريق.");
-  }
+function hasExactMap(c){ return !!String(c.map||"").trim(); }
+$("#geoBtn").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ toast("الهاتف لا يدعم تحديد الموقع"); return; }
+  const b=$("#geoBtn"); b.disabled=true; b.textContent="جارٍ التحديد…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    $("#f-map").value = "https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
+    b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تم تحديد الموقع");
+  }, ()=>{ b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
 });
-$("#lockCancel").addEventListener("click", ()=>showLock("open"));
-$("#lockNow").addEventListener("click", async ()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); });
-$("#changePw").addEventListener("click", ()=>showLock("change"));
+
+/* ---------- accounts: sign-up, login, profile, approval ---------- */
+const ROLE_NAME = {admin:"المدير", editor:"محرر", designer:"مصمم", viewer:"مشاهد", pending:"في الانتظار", disabled:"موقوف"};
+let me = null; // {id,email,full_name,phone,job,role}
+let authMode = "login";
+window.ROLE = "none";
+function canEdit(){ return ROLE==="admin"||ROLE==="editor"; }
+function canUpload(){ return ROLE==="admin"||ROLE==="editor"||ROLE==="designer"; }
+function canDelete(){ return ROLE==="admin"||ROLE==="editor"; }
+function isAdmin(){ return ROLE==="admin"; }
+function pane(id){ ["authForm","profForm","pwForm","msgPane"].forEach(p=>$("#"+p).hidden = p!==id); }
+function showLock(on){ $("#lock").hidden=!on; document.body.classList.toggle("locked", on); }
+function setAuthMode(m){
+  authMode=m;
+  document.querySelectorAll(".atab").forEach(t=>t.classList.toggle("on", t.dataset.mode===m));
+  $("#aPw2").hidden = m!=="signup";
+  $("#aPw").setAttribute("autocomplete", m==="signup"?"new-password":"current-password");
+  $("#aBtn").textContent = m==="signup" ? "إنشاء الحساب" : "دخول";
+  $("#aErr").textContent="";
+}
+document.querySelectorAll(".atab").forEach(t=>t.addEventListener("click", ()=>setAuthMode(t.dataset.mode)));
+function message(txt){ showLock(true); pane("msgPane"); $("#msgText").textContent = txt; }
+
+async function loadMe(){
+  const { data: u } = await sb.auth.getUser();
+  if(!u || !u.user) return null;
+  const { data, error } = await sb.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
+  if(error) throw error;
+  return data;
+}
+async function routeAccount(){
+  try{ me = await loadMe(); }catch(e){ message("تعذر الاتصال. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
+  if(!me){ showLock(true); pane("authForm"); return; }
+  ROLE = me.role;
+  if(!me.full_name){ showLock(true); pane("profForm"); $("#pfName").focus(); return; }
+  if(ROLE==="pending"){ message("شكراً "+me.full_name+". حسابك في انتظار موافقة المدير. ستتمكن من الدخول بعد أن يقبلك."); return; }
+  if(ROLE==="disabled"){ message("هذا الحساب موقوف. تواصل مع المدير."); return; }
+  showLock(false);
+  $("#adminRow").hidden=false;
+  $("#whoami").textContent = (me.full_name||me.email) + " · " + (ROLE_NAME[ROLE]||ROLE);
+  $("#settingsBtn").hidden = !isAdmin(); $("#setSep").hidden = !isAdmin();
+  markAuthed(); render();
+}
+(async function initAccount(){
+  showLock(true); pane("msgPane"); $("#msgText").textContent="جارٍ التحميل…"; $("#msgLogout").hidden=true;
+  const { data } = await sb.auth.getSession();
+  $("#msgLogout").hidden=false;
+  if(data && data.session) routeAccount(); else { pane("authForm"); setAuthMode("login"); }
+})();
+function authErr(e){
+  const m=(e&&e.message)||"";
+  if(/invalid login/i.test(m)) return "الإيميل أو كلمة السر غير صحيحة.";
+  if(/already registered|already been registered|exists/i.test(m)) return "هذا الإيميل مسجل من قبل. اختر «دخول».";
+  if(/email not confirmed/i.test(m)) return "أكّد إيميلك أولاً من الرسالة التي وصلتك.";
+  if(/password/i.test(m)) return "كلمة السر ضعيفة: 6 أحرف على الأقل.";
+  if(/rate|too many/i.test(m)) return "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.";
+  if(/email/i.test(m)) return "الإيميل غير صحيح.";
+  return "تعذر الاتصال، أعد المحاولة.";
+}
+$("#authForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const email=$("#aEmail").value.trim().toLowerCase(), pw=$("#aPw").value, btn=$("#aBtn");
+  if(!/^\S+@\S+\.\S+$/.test(email)){ $("#aErr").textContent="اكتب إيميلاً صحيحاً."; return; }
+  if(pw.length<6){ $("#aErr").textContent="كلمة السر 6 أحرف على الأقل."; return; }
+  btn.disabled=true;
+  try{
+    if(authMode==="signup"){
+      if(pw!==$("#aPw2").value){ $("#aErr").textContent="كلمتا السر غير متطابقتين."; return; }
+      const { data, error } = await sb.auth.signUp({ email, password: pw });
+      if(error){ $("#aErr").textContent=authErr(error); return; }
+      if(!data.session){ message("أرسلنا لك رسالة تأكيد على "+email+". افتحها واضغط الرابط، ثم ارجع وسجّل الدخول."); return; }
+      routeAccount();
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if(error){ $("#aErr").textContent=authErr(error); return; }
+      routeAccount();
+    }
+  } finally { btn.disabled=false; }
+});
+$("#profForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const full_name=$("#pfName").value.trim(), phone=$("#pfPhone").value.trim(), job=$("#pfJob").value.trim();
+  if(full_name.length<2){ $("#pfErr").textContent="اكتب اسمك."; return; }
+  $("#pfBtn").disabled=true;
+  const { error } = await sb.from("profiles").update({ full_name, phone, job }).eq("id", me.id);
+  $("#pfBtn").disabled=false;
+  if(error){ $("#pfErr").textContent="تعذر الحفظ، أعد المحاولة."; return; }
+  routeAccount();
+});
+$("#pwForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const pw=$("#npw").value;
+  if(pw.length<6){ $("#npwErr").textContent="6 أحرف على الأقل."; return; }
+  if(pw!==$("#npw2").value){ $("#npwErr").textContent="كلمتا السر غير متطابقتين."; return; }
+  $("#npwBtn").disabled=true;
+  const { error } = await sb.auth.updateUser({ password: pw });
+  $("#npwBtn").disabled=false;
+  if(error){ $("#npwErr").textContent="تعذر تغيير كلمة السر، أعد المحاولة."; return; }
+  showLock(false); toast("تم تغيير كلمة السر");
+});
+$("#npwCancel").addEventListener("click", ()=>showLock(false));
+$("#changePw").addEventListener("click", ()=>{ showLock(true); pane("pwForm"); $("#npw").value=""; $("#npw2").value=""; $("#npwErr").textContent=""; $("#npw").focus(); });
+async function logout(){ try{ await sb.auth.signOut(); }catch(e){} location.hash=""; location.reload(); }
+$("#lockNow").addEventListener("click", logout);
+$("#msgLogout").addEventListener("click", logout);
+$("#settingsBtn").addEventListener("click", ()=>{ location.hash="settings"; });
+
+/* ---------- settings: workers (admin only) ---------- */
+let workers = null;
+async function loadWorkers(){
+  const { data, error } = await sb.from("profiles").select("*").order("created_at");
+  workers = error ? [] : data; render();
+}
+function renderSettings(){
+  if(!isAdmin()){ location.hash=""; return; }
+  if(workers===null){ main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWorkers(); return; }
+  const pend = workers.filter(w=>w.role==="pending"), rest = workers.filter(w=>w.role!=="pending");
+  const roleSel = w => w.id===me.id ? `<span class="rolechip r-admin">المدير</span>` :
+    `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${["viewer","designer","editor","admin","disabled"].map(r=>`<option value="${r}"${w.role===r?" selected":""}>${ROLE_NAME[r]}</option>`).join("")}</select>`;
+  const card = (w, actions) => `<div class="wrow">
+      <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(w.email)}</span>
+      <span class="wsub">${[w.job, w.phone].filter(Boolean).map(esc).join(" · ")}</span></div>
+      <div class="wact">${actions}</div></div>`;
+  main.innerHTML = `<section class="detail">
+    <div><a href="#" class="back">→ رجوع</a></div>
+    <div class="panel">
+      <div class="phead"><h3>طلبات الانضمام ${pend.length?`<span class="badge pdf">${pend.length}</span>`:""}</h3><button class="btn small" type="button" id="refreshW">تحديث</button></div>
+      ${pend.length ? pend.map(w=>card(w, `
+        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option></select>
+        <button class="btn small primary" type="button" data-approve="${esc(w.id)}">قبول</button>
+        <button class="btn small danger" type="button" data-reject="${esc(w.id)}">رفض</button>`)).join("")
+        : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
+    </div>
+    <div class="panel">
+      <h3>العمال (${rest.length})</h3>
+      ${rest.map(w=>card(w, roleSel(w))).join("")}
+      <div class="roles-help">
+        <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
+        <p><b>محرر:</b> يضيف ويعدّل ويحذف، حتى حذف زبون كامل.</p>
+        <p><b>مصمم:</b> يضيف زبائن ومنتجات ويرفع الكليشيهات، لا يحذف ولا يغيّر معلومات زبون موجود.</p>
+        <p><b>مشاهد:</b> يرى فقط ويحمّل الملفات.</p>
+        <p><b>موقوف:</b> لا يستطيع الدخول.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>رابط التسجيل للعمال</h3>
+      <p class="hint" style="margin:0">أرسل لهم رابط التطبيق، يختارون «حساب جديد»، ثم تقبلهم من هنا.</p>
+      <div class="phone"><span class="ltr">${esc(location.origin+location.pathname)}</span><button class="btn small" type="button" data-copy="${esc(location.origin+location.pathname)}">نسخ</button></div>
+    </div>
+  </section>`;
+}
+async function setRole(id, role){
+  const { error } = await sb.from("profiles").update({ role }).eq("id", id);
+  if(error){ toast("تعذر الحفظ"); } else { toast(role==="disabled"?"تم إيقاف الحساب":"تم الحفظ: "+ROLE_NAME[role]); }
+  loadWorkers();
+}
+main.addEventListener("click", e=>{
+  if(location.hash!=="#settings") return;
+  const ap=e.target.closest("[data-approve]"); if(ap){ setRole(ap.dataset.approve, $("#ap-"+ap.dataset.approve).value); return; }
+  const rj=e.target.closest("[data-reject]"); if(rj){ setRole(rj.dataset.reject, "disabled"); return; }
+  if(e.target.closest("#refreshW")) loadWorkers();
+});
+main.addEventListener("change", e=>{
+  const t=e.target; if(location.hash!=="#settings" || !t.dataset.wid) return;
+  setRole(t.dataset.wid, t.value);
+});
 
 /* ---------- product dialog ---------- */
 let prodCtx=null, prodDelArmed=false;
@@ -1436,7 +1642,8 @@ function openProduct(c, p){
   draftFiles = p ? JSON.parse(JSON.stringify(p.files||[])) : [];
   draftColors = p ? JSON.parse(JSON.stringify(p.colors||[])) : [];
   suggestions=[]; prodDelArmed=false;
-  $("#prodDel").hidden = !p; $("#prodDel").textContent="حذف المنتج";
+  window.__origAssets = new Set([...(p&&p.designs||[]), ...(p&&p.files||[])].map(x=>x.asset).filter(Boolean));
+  $("#prodDel").hidden = !p || !canDelete(); $("#prodDel").textContent="حذف المنتج";
   $("#prodErr").textContent=""; $("#busy").textContent="";
   if(!assets){ $("#uploadHint").textContent = "رفع الملفات متاح لمن لديه صلاحية «محرر» على المكتبة."; $("#filesLbl").hidden = true; }
   drawColors(); drawDesigns(); drawFiles(); drawSuggest();
