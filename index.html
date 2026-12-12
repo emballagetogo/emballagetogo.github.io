@@ -331,6 +331,14 @@ body:not(.home) .adminrow{display:none}
 .rmap{flex:none;width:58px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:16px;text-decoration:none;font-size:1.5rem;box-shadow:0 6px 18px rgba(0,40,80,.18)}
 .apchk{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);font-weight:700}
 .apchk input{width:18px;height:18px;accent-color:var(--brand)}
+
+.invform{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.invform input{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600;min-width:0}
+.invform .btn{grid-column:1/-1;justify-content:center}
+@media (max-width:520px){.invform{grid-template-columns:1fr}}
+.invready{background:#e8f6ee;border:1px solid #bfe5cf;border-radius:14px;padding:12px;display:grid;gap:8px}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
+a.btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -340,6 +348,7 @@ body:not(.home) .adminrow{display:none}
     <h1>Emballage To Go Library</h1>
 
     <form id="authForm" class="lockpane" novalidate>
+      <p class="lockmsg" id="inviteNote" hidden></p>
       <div class="authtabs" role="tablist">
         <button type="button" class="atab on" data-mode="login" role="tab">دخول</button>
         <button type="button" class="atab" data-mode="signup" role="tab">حساب جديد</button>
@@ -678,7 +687,7 @@ function boxSvg(c){
 })();
 
 /* ---------- routing ---------- */
-window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; if(location.hash==="#settings") workers=null; render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; if(location.hash==="#settings"){ workers=null; lastInvite=null; } render(); window.scrollTo(0,0); });
 function currentId(){ const h=location.hash.slice(1); return h.startsWith("c-") ? h.slice(2) : null; }
 
 /* ---------- render ---------- */
@@ -1469,6 +1478,8 @@ $("#geoBtn").addEventListener("click", ()=>{
 const ROLE_NAME = {admin:"المدير", editor:"محرر", designer:"مصمم", viewer:"مشاهد", pending:"في الانتظار", disabled:"موقوف"};
 let me = null; // {id,email,full_name,phone,job,role}
 let authMode = "login";
+let inviteToken = (/^#invite-([a-f0-9]{16,64})$/.exec(location.hash)||[])[1] || null;
+let inviteInfo = null;
 window.ROLE = "none";
 function canEdit(){ return ROLE==="admin"||ROLE==="editor"; }
 function canUpload(){ return ROLE==="admin"||ROLE==="editor"||ROLE==="designer"; }
@@ -1513,7 +1524,23 @@ async function routeAccount(){
   showLock(true); pane("msgPane"); $("#msgText").textContent="جارٍ التحميل…"; $("#msgLogout").hidden=true;
   const { data } = await sb.auth.getSession();
   $("#msgLogout").hidden=false;
-  if(data && data.session) routeAccount(); else { pane("authForm"); setAuthMode("login"); }
+  if(data && data.session){ if(inviteToken){ inviteToken=null; history.replaceState(null,"",location.pathname); } routeAccount(); return; }
+  pane("authForm"); setAuthMode("login");
+  if(inviteToken){
+    setAuthMode("signup");
+    const { data: inf } = await sb.rpc("invite_info", { p_token: inviteToken });
+    inviteInfo = inf && inf[0] || null;
+    if(inviteInfo){
+      $("#aEmail").value = inviteInfo.email; $("#aEmail").readOnly = true;
+      $("#inviteNote").hidden=false;
+      $("#inviteNote").textContent = "مرحباً"+(inviteInfo.full_name?" "+inviteInfo.full_name:"")+"، أنت مدعو للانضمام كـ «"+(ROLE_NAME[inviteInfo.role]||inviteInfo.role)+"». اختر كلمة سرك.";
+      document.querySelector(".authtabs").hidden = true;
+      setTimeout(()=>$("#aPw").focus(),50);
+    } else {
+      $("#aErr").textContent = "رابط الدعوة غير صالح أو انتهت مدته. اطلب رابطاً جديداً من المدير.";
+      inviteToken = null;
+    }
+  }
 })();
 function authErr(e){
   const m=(e&&e.message)||"";
@@ -1534,7 +1561,8 @@ $("#authForm").addEventListener("submit", async e=>{
   try{
     if(authMode==="signup"){
       if(pw!==$("#aPw2").value){ $("#aErr").textContent="كلمتا السر غير متطابقتين."; return; }
-      const { data, error } = await sb.auth.signUp({ email, password: pw });
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: inviteToken ? { data: { invite: inviteToken } } : undefined });
+      if(!error && inviteToken){ inviteToken=null; history.replaceState(null,"",location.pathname); }
       if(error){ $("#aErr").textContent=authErr(error); return; }
       if(!data.session){ message("أرسلنا لك رسالة تأكيد على "+email+". افتحها واضغط الرابط، ثم ارجع وسجّل الدخول."); return; }
       routeAccount();
@@ -1574,10 +1602,23 @@ $("#msgLogout").addEventListener("click", logout);
 $("#settingsBtn").addEventListener("click", ()=>{ location.hash="settings"; });
 
 /* ---------- settings: workers (admin only) ---------- */
-let workers = null;
+let workers = null, invites = [], lastInvite = null;
 async function loadWorkers(){
   const { data, error } = await sb.from("profiles").select("*").order("created_at");
-  workers = error ? [] : data; render();
+  workers = error ? [] : data;
+  if(isAdmin()){
+    const r = await sb.from("invites").select("*").is("used_at", null).order("created_at", { ascending:false });
+    invites = (r.data||[]).filter(i=>new Date(i.expires_at) > new Date());
+  }
+  render();
+}
+function inviteUrl(tok){ return location.origin + location.pathname + "#invite-" + tok; }
+function inviteText(i){ return "السلام عليكم"+(i.full_name?" "+i.full_name:"")+"، هذا رابط دعوتك إلى Emballage To Go Library ("+(ROLE_NAME[i.role]||i.role)+"). افتحه واختر كلمة سرك:\n"+inviteUrl(i.token); }
+function inviteButtons(i){
+  const t=encodeURIComponent(inviteText(i));
+  return `<a class="btn small wa" href="https://wa.me/?text=${t}" target="_blank" rel="noopener">واتساب</a>
+    <button class="btn small" type="button" data-copy="${esc(inviteUrl(i.token))}">نسخ الرابط</button>
+    <a class="btn small" href="mailto:${esc(i.email)}?subject=${encodeURIComponent("دعوة إلى Emballage To Go Library")}&body=${t}">إيميل</a>`;
 }
 function renderSettings(){
   if(!canApprove()){ location.hash=""; return; }
@@ -1601,6 +1642,19 @@ function renderSettings(){
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
     </div>
     ${isAdmin()?`<div class="panel">
+      <h3>إضافة عامل</h3>
+      <form id="invForm" class="invform" novalidate>
+        <input id="invName" placeholder="اسم العامل" aria-label="اسم العامل">
+        <input id="invEmail" type="email" dir="ltr" placeholder="إيميل العامل" aria-label="إيميل العامل">
+        <select id="invRole" class="rolesel" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option><option value="admin">المدير</option></select>
+        <label class="apchk"><input type="checkbox" id="invCanApp"> يقبل طلبات الانضمام</label>
+        <button class="btn primary" type="submit" id="invBtn">إنشاء رابط الدعوة</button>
+      </form>
+      <p class="err" id="invErr" role="alert"></p>
+      ${lastInvite?`<div class="invready"><b>رابط دعوة ${esc(lastInvite.full_name||lastInvite.email)} جاهز. أرسله له:</b><div class="factions">${inviteButtons(lastInvite)}</div><span class="hint">صالح لمدة 7 أيام، ويُستعمل مرة واحدة فقط بهذا الإيميل.</span></div>`:""}
+      ${invites.length?`<h3 style="font-size:.95rem;margin-top:6px">دعوات لم تُستعمل بعد (${invites.length})</h3>${invites.map(i=>`<div class="wrow"><div class="wmain"><b>${esc(i.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(i.email)}</span><span class="wsub">${ROLE_NAME[i.role]||i.role} · تنتهي ${fmtDate(new Date(i.expires_at).getTime())}</span></div><div class="wact">${inviteButtons(i)}<button class="btn small danger" type="button" data-delinv="${esc(i.token)}">إلغاء</button></div></div>`).join("")}`:""}
+    </div>
+    <div class="panel">
       <h3>العمال (${rest.length})</h3>
       ${rest.map(w=>card(w, roleSel(w))).join("")}
       <div class="roles-help">
@@ -1625,8 +1679,22 @@ async function setRole(id, role){
   if(error){ toast("تعذر الحفظ"); } else { toast(role==="disabled"?"تم إيقاف الحساب":"تم الحفظ: "+ROLE_NAME[role]); }
   loadWorkers();
 }
-main.addEventListener("click", e=>{
+main.addEventListener("submit", async e=>{
+  if(e.target.id!=="invForm") return;
+  e.preventDefault();
+  const full_name=$("#invName").value.trim(), email=$("#invEmail").value.trim().toLowerCase(), role=$("#invRole").value, can_approve=$("#invCanApp").checked;
+  if(!/^\S+@\S+\.\S+$/.test(email)){ $("#invErr").textContent="اكتب إيميل العامل بشكل صحيح."; return; }
+  if((workers||[]).some(w=>w.email.toLowerCase()===email)){ $("#invErr").textContent="هذا الإيميل مسجّل من قبل في قائمة العمال."; return; }
+  $("#invBtn").disabled=true;
+  const { data, error } = await sb.from("invites").insert({ email, full_name, role, can_approve: can_approve && role!=="admin" }).select().single();
+  $("#invBtn").disabled=false;
+  if(error){ $("#invErr").textContent="تعذر إنشاء الدعوة، أعد المحاولة."; return; }
+  lastInvite = data; toast("رابط الدعوة جاهز"); loadWorkers();
+});
+main.addEventListener("click", async e=>{
   if(location.hash!=="#settings") return;
+  const di=e.target.closest("[data-delinv]");
+  if(di){ const { error } = await sb.from("invites").delete().eq("token", di.dataset.delinv); toast(error?"تعذر الإلغاء":"أُلغيت الدعوة"); if(lastInvite&&lastInvite.token===di.dataset.delinv) lastInvite=null; loadWorkers(); return; }
   const ap=e.target.closest("[data-approve]"); if(ap){ setRole(ap.dataset.approve, $("#ap-"+ap.dataset.approve).value); return; }
   const rj=e.target.closest("[data-reject]"); if(rj){ setRole(rj.dataset.reject, "disabled"); return; }
   if(e.target.closest("#refreshW")) loadWorkers();
