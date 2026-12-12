@@ -571,7 +571,11 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
         <div class="suggestbox" id="pSuggest" hidden></div>
       </div>
       <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="33×33×4 سم"></div>
-      <div class="field"><label for="p-board">نوع الكرتون / الورق</label><input id="p-board" placeholder="كرافت بني، أبيض مقوى، E-flute…"></div>
+      <div class="field"><label>نوع الكرتون</label><input id="p-board" type="hidden">
+        <div class="segmented boardseg" id="boardSeg" role="radiogroup" aria-label="نوع الكرتون">
+          <button type="button" class="seg" data-board="بني" role="radio"><b>🟫 بني</b></button>
+          <button type="button" class="seg" data-board="أبيض" role="radio"><b>⬜ أبيض</b></button>
+        </div></div>
       <div class="field full" id="pMapField"><label for="p-map">موقع الزبون في Google Maps</label>
         <div class="maprow"><input id="p-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="pGeoBtn">📍 موقعي الآن</button></div>
       </div>
@@ -2190,6 +2194,14 @@ $("#whSuggest").addEventListener("mousedown", e=>e.preventDefault());
 $("#whSuggest").addEventListener("click", e=>{ const b=e.target.closest("[data-wh]"); if(!b) return; draftWh=b.dataset.wh; $("#f-whq").value=""; $("#whSuggest").hidden=true; drawWhPicked(); });
 $("#whPicked").addEventListener("click", e=>{ if(e.target.closest("#whChange")){ draftWh=null; drawWhPicked(); $("#f-whq").focus(); } });
 
+/* cardboard type: pick brown or white (older free-text values still show) */
+function setBoard(v){
+  v=(v||"").trim();
+  if(/بني|كرافت|kraft|brun/i.test(v)) v="بني"; else if(/أبيض|ابيض|blanc|white/i.test(v)) v="أبيض";
+  $("#p-board").value=v;
+  document.querySelectorAll("#boardSeg .seg").forEach(b=>{ const on=b.dataset.board===v; b.classList.toggle("on",on); b.setAttribute("aria-checked",on); });
+}
+$("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
 /* ---------- product catalog ---------- */
 let catalog = null;
 async function loadCatalog(force){
@@ -2216,7 +2228,7 @@ $("#pSuggest").addEventListener("click", e=>{
   const x=(catalog||[]).find(c=>c.id===b.dataset.cat); if(!x) return;
   $("#p-name").value=x.name;
   if(x.size) $("#p-size").value=x.size;
-  if(x.board && !$("#p-board").value.trim()) $("#p-board").value=x.board;
+  if(x.board && !$("#p-board").value.trim()) setBoard(x.board);
   $("#pSuggest").hidden=true; $("#p-size").focus();
 });
 async function learnProduct(name, size, board){
@@ -2235,10 +2247,11 @@ function openProduct(c, p){
   $("#prodTitle").textContent = p ? "تعديل: "+(p.name||"المنتج") : "منتج جديد — "+(c.name||"");
   $("#p-name").value = p ? (p.name||"") : "";
   $("#p-size").value = p ? (p.size||"") : "";
-  $("#p-board").value = p ? (p.board||"") : "";
+  setBoard(p ? (p.board||"") : "");
   $("#p-notes").value = p ? (p.notes||"") : "";
   $("#pMapField").hidden = !canEdit();
-  ["#p-name","#p-size","#p-board","#p-notes"].forEach(q=>{ $(q).readOnly = !canEdit(); });
+  ["#p-name","#p-size","#p-notes"].forEach(q=>{ $(q).readOnly = !canEdit(); });
+  document.querySelectorAll("#boardSeg .seg").forEach(b=>b.disabled = !canEdit());
   $("#p-map").value = c.map || "";
   draftDesigns = p ? JSON.parse(JSON.stringify(p.designs||[])) : [];
   draftFiles = p ? JSON.parse(JSON.stringify(p.files||[])) : [];
