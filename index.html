@@ -1569,7 +1569,7 @@ $("#f-files").addEventListener("change", async e=>{
         try{ await addPreview(await renderPdf(buf), "معاينة من "+f.name); }
         catch(err){ notes.push("حُفظ «"+f.name+"» لكن تعذر إنشاء معاينته."); }
       } else if(ext==="ai"){
-        notes.push("حُفظ «"+f.name+"» لكن بلا معاينة: احفظه في Illustrator مع تفعيل «Create PDF Compatible File».");
+        notes.push("حُفظ «"+f.name+"» لكن دون معاينة: احفظه في Illustrator مع تفعيل «Create PDF Compatible File».");
       } else if(ext==="dxf"){
         const cv = renderDxf(new TextDecoder().decode(new Uint8Array(buf)));
         if(cv) await addPreview(cv, "قالب القص من "+f.name); else notes.push("حُفظ «"+f.name+"» لكن تعذر رسم معاينته.");
@@ -1869,7 +1869,7 @@ function renderSettings(){
     </div>
     <div class="panel">
       <h3>🔢 كود الدخول للعمال</h3>
-      <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به بلا إيميل ولا كلمة سر، ويشاهدون الزبائن فقط بلا أي تعديل.</p>
+      <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به دون إيميل أو كلمة سر، ويشاهدون الزبائن فقط دون أي تعديل.</p>
       ${sharedCode===null?`<p class="hint">جارٍ التحميل…</p>`:sharedCode&&sharedCode.code?`<div class="codebig">${esc(fmtCode(sharedCode.code))}</div>
         <div class="factions">${codeButtons(sharedCode.code)}<button class="btn small danger" type="button" id="newShared">تغيير الكود</button></div>
         <span class="hint">عند تغيير الكود يخرج كل من دخل بالكود القديم، ويدخلون بالكود الجديد.</span>`
@@ -1910,7 +1910,7 @@ function renderSettings(){
         <p><b>سائق:</b> يرى اسم الزبون وهاتفه وعنوانه وزر Google Maps فقط. لا يرى الكليشيهات ولا الملفات، ولا يعدّل شيئاً.</p>
         <p><b>مشاهد:</b> يرى كل شيء ويحمّل الملفات، ولا يعدّل شيئاً.</p>
         <p><b>موقوف:</b> لا يستطيع الدخول.</p>
-        <p><b>🔢 العمال بالكود:</b> يدخلون بالكود المشترك، ويشاهدون الزبائن والمنتجات والكليشيهات ويحمّلون الملفات، بلا أي تعديل ولا إعدادات.</p>
+        <p><b>🔢 العمال بالكود:</b> يدخلون بالكود المشترك، ويشاهدون الزبائن والمنتجات والكليشيهات ويحمّلون الملفات، دون أي تعديل ولا إعدادات.</p>
         <p><b>يقبل طلبات الانضمام:</b> يرى طلبات العمال الجدد ويقبلهم كمشاهد أو مصمم أو محرر أو يرفضهم. لا يرى قائمة العمال ولا يغيّر أدوارهم.</p>
       </div>
     </div>`:""}
