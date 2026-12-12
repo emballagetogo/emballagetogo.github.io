@@ -396,6 +396,7 @@ body.compact .hero h1{padding-inline:62px}
 .prodphoto{position:relative;display:block;margin:4px 0 14px;border-radius:18px;overflow:hidden;background:#fff;border:1px solid #d6e6f1}
 .prodphoto img{display:block;width:100%;max-height:300px;object-fit:contain;background:#fff}
 .prodphoto .ptag,.cltag{position:absolute;top:10px;inset-inline-start:10px;background:rgba(15,53,80,.82);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px}
+.seg b,.seg small{display:block}.seg small{font-size:.75rem;font-weight:600;opacity:.8;margin-top:2px}
 .nophoto{display:grid;place-items:center;gap:6px;padding:26px 14px;text-align:center;color:var(--muted);background:var(--soft)}
 .nophoto span{font-size:2rem}.nophoto p{margin:0}
 .clbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:12px 14px;border:1.5px solid #cfe3f1;border-radius:16px;background:#f4faff;color:#0f3550;text-align:start;cursor:pointer}
@@ -494,8 +495,8 @@ body.compact .hero h1{padding-inline:62px}
       <div class="field"><label for="f-name">اسم الزبون / المحل *</label><input id="f-name" required></div>
       <div class="field full"><label>مصدر الزبون</label>
         <div class="segmented" role="radiogroup" aria-label="مصدر الزبون">
-          <button type="button" class="seg on" data-src="direct" role="radio">جاء مباشرة إلى الشركة</button>
-          <button type="button" class="seg" data-src="wholesale" role="radio">عن طريق تاجر جملة</button>
+          <button type="button" class="seg on" data-src="direct" role="radio"><b>مباشر</b><small>يتعامل مع الشركة مباشرة</small></button>
+          <button type="button" class="seg" data-src="wholesale" role="radio"><b>غير مباشر</b><small>يتعامل مع تاجر الجملة</small></button>
         </div>
         <div id="whPickBox" class="whpick" hidden>
           <div id="whPicked" class="whpicked" hidden></div>
@@ -1046,7 +1047,7 @@ function renderDetail(c){
       <div class="idtext">
         <h2>${esc(c.name)}</h2>
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
-        ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
+        ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
         ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
@@ -1626,7 +1627,7 @@ $("#editForm").addEventListener("submit", async e=>{
   F.forEach(k=>{ data[k] = $("#f-"+k).value.trim(); });
   if(!data.name){ $("#formErr").textContent="اكتب اسم الزبون قبل الحفظ."; $("#f-name").focus(); return; }
   data.products = editing ? productsOf(editing.data) : [];
-  if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «جاء مباشرة إلى الشركة»."; return; }
+  if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «مباشر»."; return; }
   data.source = draftSource; data.wholesalerId = draftSource==="wholesale" ? draftWh : null;
   if(editing && editing.data.orders) data.orders = editing.data.orders;
   data.logo = draftLogo ? {asset:draftLogo.asset, name:draftLogo.name||"logo.png"} : null;
