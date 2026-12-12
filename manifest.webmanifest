@@ -1,0 +1,11 @@
+{
+  "name": "Emballage To Go Library",
+  "short_name": "ETG Library",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0a84c8",
+  "theme_color": "#0a84c8",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
