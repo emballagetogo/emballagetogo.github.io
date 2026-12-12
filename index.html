@@ -399,6 +399,7 @@ body.compact .hero h1{padding-inline:62px}
 .prodphoto .ptag,.cltag{position:absolute;top:10px;inset-inline-start:10px;background:rgba(15,53,80,.82);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px}
 .seg b,.seg small{display:block}.seg small{font-size:.75rem;font-weight:600;opacity:.8;margin-top:2px}
 select.locsel{width:100%}select.locsel:disabled{opacity:.6}
+.sizechips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sizechips .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;direction:ltr}.sizechips .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .nophoto{display:grid;place-items:center;gap:6px;padding:26px 14px;text-align:center;color:var(--muted);background:var(--soft)}
 .nophoto span{font-size:2rem}.nophoto p{margin:0}
 .clbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:12px 14px;border:1.5px solid #cfe3f1;border-radius:16px;background:#f4faff;color:#0f3550;text-align:start;cursor:pointer}
@@ -570,13 +571,13 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
         <input id="p-name" autocomplete="off" placeholder="علبة بيتزا، علبة تاكوس، علبة حلويات…">
         <div class="suggestbox" id="pSuggest" hidden></div>
       </div>
-      <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="33×33×4 سم"></div>
+      <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="يظهر تلقائياً عند اختيار المنتج"><div class="sizechips" id="sizeChips" hidden></div></div>
       <div class="field"><label>نوع الكرتون</label><input id="p-board" type="hidden">
         <div class="segmented boardseg" id="boardSeg" role="radiogroup" aria-label="نوع الكرتون">
           <button type="button" class="seg" data-board="بني" role="radio"><b>🟫 بني</b></button>
           <button type="button" class="seg" data-board="أبيض" role="radio"><b>⬜ أبيض</b></button>
         </div></div>
-      <div class="field full" id="pMapField"><label for="p-map">موقع الزبون في Google Maps</label>
+      <div class="field full" id="pMapField" hidden><label for="p-map">موقع الزبون في Google Maps</label>
         <div class="maprow"><input id="p-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="pGeoBtn">📍 موقعي الآن</button></div>
       </div>
       <div class="field full"><label for="p-notes">ملاحظات المنتج</label><input id="p-notes" placeholder="عدد الألوان، وجه أو وجهين، الكمية المعتادة…"></div>
@@ -2227,10 +2228,31 @@ $("#pSuggest").addEventListener("click", e=>{
   const b=e.target.closest("[data-cat]"); if(!b) return;
   const x=(catalog||[]).find(c=>c.id===b.dataset.cat); if(!x) return;
   $("#p-name").value=x.name;
-  if(x.size) $("#p-size").value=x.size;
-  if(x.board && !$("#p-board").value.trim()) setBoard(x.board);
-  $("#pSuggest").hidden=true; $("#p-size").focus();
+  applyCat(x);
+  $("#pSuggest").hidden=true; drawSizeChips();
 });
+/* size (and cardboard) come automatically from the product catalog */
+function applyCat(x){ if(x.size) $("#p-size").value=x.size; if(x.board) setBoard(x.board); }
+function catMatches(){ const n=norm($("#p-name").value); return n ? (catalog||[]).filter(x=>norm(x.name)===n) : []; }
+function drawSizeChips(){
+  const m=catMatches().filter(x=>x.size), box=$("#sizeChips");
+  if(!canEdit() || m.length<2){ box.hidden=true; box.innerHTML=""; return; }
+  const cur=norm($("#p-size").value);
+  box.innerHTML = m.map(x=>`<button type="button" class="chip${norm(x.size)===cur?" on":""}" data-catsize="${esc(x.id)}">${esc(x.size)}</button>`).join("");
+  box.hidden=false;
+}
+function autoSize(){
+  if(!canEdit()) return;
+  const m=catMatches().filter(x=>x.size);
+  if(m.length===1 && !$("#p-size").value.trim()) applyCat(m[0]);
+  if(m.length>1 && !m.some(x=>norm(x.size)===norm($("#p-size").value))) applyCat(m[0]);
+  drawSizeChips();
+}
+$("#p-name").addEventListener("input", ()=>{ if(catalog) autoSize(); });
+$("#p-name").addEventListener("change", async ()=>{ await loadCatalog(); autoSize(); });
+$("#p-size").addEventListener("input", drawSizeChips);
+$("#sizeChips").addEventListener("mousedown", e=>e.preventDefault());
+$("#sizeChips").addEventListener("click", e=>{ const b=e.target.closest("[data-catsize]"); if(!b) return; const x=(catalog||[]).find(c=>c.id===b.dataset.catsize); if(x) applyCat(x); drawSizeChips(); });
 async function learnProduct(name, size, board){
   if(!canUpload() || !name) return;
   await loadCatalog();
@@ -2248,8 +2270,9 @@ function openProduct(c, p){
   $("#p-name").value = p ? (p.name||"") : "";
   $("#p-size").value = p ? (p.size||"") : "";
   setBoard(p ? (p.board||"") : "");
+  $("#sizeChips").hidden=true; if(p) loadCatalog().then(drawSizeChips);
   $("#p-notes").value = p ? (p.notes||"") : "";
-  $("#pMapField").hidden = !canEdit();
+  $("#pMapField").hidden = true; // the map link is set on the client, not on each product
   ["#p-name","#p-size","#p-notes"].forEach(q=>{ $(q).readOnly = !canEdit(); });
   document.querySelectorAll("#boardSeg .seg").forEach(b=>b.disabled = !canEdit());
   $("#p-map").value = c.map || "";

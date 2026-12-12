@@ -86,6 +86,7 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "يظهر تلقائياً عند اختيار المنتج": "Rempli automatiquement en choisissant le produit",
     "نوع الكرتون": "Type de carton",
     "🟫 بني": "🟫 Brun",
     "⬜ أبيض": "⬜ Blanc",
