@@ -657,7 +657,7 @@ label.btn .ic,button .ic{pointer-events:none}
       </div>
       <div class="field full"><label for="p-notes">ملاحظات المنتج</label><input id="p-notes" placeholder="عدد الألوان، وجه أو وجهين، الكمية المعتادة…"></div>
     </div>
-    <div class="fsec">
+    <div class="fsec" id="photoSec">
       <h3><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صورة المنتج</h3>
       <p class="hint" style="margin:0">صورة العلبة جاهزة (المنتج النهائي) بصيغة JPG أو PNG. هي أول ما يظهر في صفحة المنتج.</p>
       <div id="photoBox" class="photobox"></div>
@@ -675,14 +675,14 @@ label.btn .ic,button .ic{pointer-events:none}
       </div>
       <div class="suggest" id="suggest" hidden></div>
     </div>
-    <div class="fsec">
+    <div class="fsec" id="clicheSec">
       <h3><svg class="ic" aria-hidden="true"><use href="#i-cliche"/></svg>الكليشي</h3>
       <p class="hint" style="margin:0">اسم الكليشي ومرجعه ومكان تخزينه في الرفوف.</p>
       <div id="designList" class="colors"></div>
       <div><button type="button" class="btn small primary" id="addCliche">+ إضافة كليشي (الاسم والمرجع ومكان التخزين)</button></div>
     </div>
 
-    <div class="fsec">
+    <div class="fsec" id="colorSec">
       <h3>الألوان المستعملة</h3>
       <div id="colorList" class="colors"></div>
       <div><button type="button" class="btn small" id="addColor">+ إضافة لون</button></div>
@@ -1104,9 +1104,9 @@ function renderDetail(c){
   if(p){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
-        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>تحميل البطاقة التقنية</span></button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"رفع الملفات"}</button>`:""}</div></div>
+        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>تحميل البطاقة التقنية</span></button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"رفع التصميم"}</button>`:""}</div></div>
       ${p.photo&&p.photo.asset?`<a class="prodphoto" href="${esc(blobUrl(p.photo.asset))}" target="_blank" rel="noopener"><span class="ptag"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صورة المنتج</span><img src="${esc(blobUrl(p.photo.asset))}" alt="صورة ${esc(p.name||"المنتج")}"></a>`
-        :`<div class="prodphoto nophoto"><span class="icirc"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><p>لا توجد صورة لهذا المنتج بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd3">رفع صورة المنتج</button>`:""}</div>`}
+        :`<div class="prodphoto nophoto"><span class="icirc"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><p>لا توجد صورة لهذا المنتج بعد.</p>${canEdit()?`<button class="btn primary small" type="button" id="editProd3">رفع صورة المنتج</button>`:""}</div>`}
       <div class="clcard"><h3><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-cliche"/></svg></span>الكليشي${cd&&cd.label?` <small>${esc(cd.label)}</small>`:""}</h3>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div></div>
       <button type="button" class="clbtn" data-cltoggle="1" aria-expanded="${clOpen}">
@@ -1116,7 +1116,7 @@ function renderDetail(c){
       ${d ? `${hasImg(d)?`<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="تصميم ${esc(p.name)}"></a>`:`<div class="cliche big empty-cl"><p>لا توجد معاينة لهذا التصميم بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الصورة</button>`:""}</div>`}
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
           <span>${d.date?"رُفع "+fmtDate(d.date):""}</span>${designs.length>1?(currentImg===cur?`<span class="okb">المعتمد</span>`:`<span class="oldb">نسخة قديمة</span>`):""}</div>
-          ${canUpload()&&designs.length>1&&currentImg!==cur?`<div class="factions"><button class="btn small" type="button" data-setcur="${currentImg}">اجعله المعتمد</button></div>`:""}</div>${thumbs}`
+          ${canEdit()&&designs.length>1&&currentImg!==cur?`<div class="factions"><button class="btn small" type="button" data-setcur="${currentImg}">اجعله المعتمد</button></div>`:""}</div>${thumbs}`
         : `<div class="cliche big empty-cl"><p>لم يُرفع تصميم لهذا المنتج بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع التصميم</button>`:""}</div>`}
       <h3>ملفات التصميم ${(p.files||[]).length?`(${p.files.length})`:""}</h3>
       ${filesHtml(p)}
@@ -1477,7 +1477,7 @@ function drawFiles(){
   $("#fileList").innerHTML = draftFiles.map((f,i)=>{ const e=extOf(f.name); return `<div class="frow edit">
     <span class="badge ${esc(e)}">${esc(e.toUpperCase()||"?")}</span>
     <div class="fn">${esc(f.name)}<div class="fs">${fmtSize(f.size)}</div></div>
-    <input type="text" value="${esc(f.label||"")}" placeholder="${esc(KIND_HINT[e]||"وصف الملف")}" data-fi="${i}" aria-label="وصف ${esc(f.name)}">
+    <input type="text" value="${esc(f.label||"")}" placeholder="${esc(KIND_HINT[e]||"وصف الملف")}" data-fi="${i}" aria-label="وصف ${esc(f.name)}"${!canEdit()&&window.__origAssets&&window.__origAssets.has(f.asset)?" readonly":""}>
     ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(f.asset)))?`<button type="button" class="btn small" data-rmf="${i}" aria-label="إزالة الملف"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`:"<span></span>"}</div>`; }).join("") || `<p class="hint" style="margin:0">لا توجد ملفات بعد.</p>`;
 }
 function drawLogo(){
@@ -1611,7 +1611,7 @@ function drawSuggest(){
   const box=$("#suggest");
   const have = new Set(draftColors.map(c=>(c.hex||"").toLowerCase()));
   const s = suggestions.filter(h=>!have.has(h));
-  if(!s.length){ box.hidden=true; box.innerHTML=""; return; }
+  if(!s.length || !canEdit()){ box.hidden=true; box.innerHTML=""; return; }
   box.hidden=false;
   box.innerHTML = `ألوان مستخرجة من الصورة، اضغط لإضافتها: ` + s.map(h=>`<button type="button" data-sg="${h}" style="background:${h}" aria-label="إضافة ${h}" title="${h}"></button>`).join("") + ` <button type="button" class="btn small" data-sgall="1" style="width:auto;height:auto">إضافة الكل</button>`;
 }
@@ -2027,7 +2027,7 @@ function renderSettings(){
         <p><b>المالك:</b> أول حساب سُجّل. مدير لا يستطيع أحد تغيير دوره أو إيقافه.</p>
         <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
         <p><b>محرر:</b> يضيف ويعدّل ويحذف، حتى حذف زبون كامل.</p>
-        <p><b>مصمم:</b> يرفع الملفات فقط: ملفات التصميم وصورة المنتج، ويسجل الكليشيهات. لا يضيف زبائن ولا منتجات ولا عمالاً، ولا يحذف شيئاً.</p>
+        <p><b>مصمم:</b> يرى الزبائن ويرفع ملفات التصميم فقط. لا يضيف ولا يعدّل ولا يحذف أي شيء آخر، ولا يستطيع حذف تصميم بعد رفعه.</p>
         <p><b>عامل آلات:</b> يرى الكليشي والألوان والمرجع ومكان التخزين والبطاقة التقنية. لا يرى هاتف الزبون ولا عنوانه، ولا يعدّل شيئاً.</p>
         <p><b>سائق:</b> يرى اسم الزبون وهاتفه وعنوانه وزر Google Maps فقط. لا يرى الكليشيهات ولا الملفات، ولا يعدّل شيئاً.</p>
         <p><b>مشاهد:</b> يرى كل شيء ويحمّل الملفات، ولا يعدّل شيئاً.</p>
@@ -2353,6 +2353,9 @@ function openProduct(c, p){
   $("#p-notes").value = p ? (p.notes||"") : "";
   $("#pMapField").hidden = true; // the map link is set on the client, not on each product
   ["#p-name","#p-size","#p-notes"].forEach(q=>{ $(q).readOnly = !canEdit(); });
+  // designer: uploads design files only — no photo, cliché records or colors
+  ["#photoSec","#clicheSec","#colorSec"].forEach(q=>{ $(q).hidden = !canEdit(); });
+  $("#suggest").hidden = true;
   document.querySelectorAll("#boardSeg .seg").forEach(b=>b.disabled = !canEdit());
   $("#p-map").value = c.map || "";
   draftDesigns = p ? JSON.parse(JSON.stringify(p.designs||[])) : [];
@@ -2388,12 +2391,19 @@ $("#prodForm").addEventListener("submit", async e=>{
   const name=$("#p-name").value.trim();
   if(!name){ $("#prodErr").textContent="اكتب اسم المنتج، مثلاً: علبة بيتزا."; $("#p-name").focus(); return; }
   const c = clients.find(x=>x.id===prodCtx.cid) || {id:prodCtx.cid, products:[]};
-  const prod = {id:prodCtx.pid||rid(), name, size:$("#p-size").value.trim(), board:$("#p-board").value.trim(), notes:$("#p-notes").value.trim(),
+  let prod = {id:prodCtx.pid||rid(), name, size:$("#p-size").value.trim(), board:$("#p-board").value.trim(), notes:$("#p-notes").value.trim(),
     designs: draftDesigns.filter(d=>d.asset||d.url||(d.label||"").trim()||(d.ref||"").trim()||(d.place||"").trim()).map(d=>({asset:d.asset||"", url:d.asset?"":(d.url||""), label:(d.label||"").trim(), ref:(d.ref||"").trim(), place:(d.place||"").trim(), date:d.date||Date.now(), current:!!d.current})),
     files: draftFiles.map(f=>{ const o={asset:f.asset, name:f.name||"file", size:f.size||0, label:(f.label||"").trim()}; if(f.enc) o.enc=f.enc; return o; }),
     colors: draftColors.filter(k=>validHex(k.hex)).map(k=>({hex:k.hex.toLowerCase(), name:(k.name||"").trim(), ref:(k.ref||"").trim()})),
     photo: draftPhoto && draftPhoto.asset ? {asset:draftPhoto.asset, name:draftPhoto.name||"photo.jpg"} : null};
   const list = productsOf(c).slice(); const i=list.findIndex(x=>x.id===prod.id);
+  if(!canEdit()){
+    // designer: keep the product exactly as stored and only append the newly uploaded design files
+    if(i<0){ $("#prodErr").textContent="ليست لديك صلاحية إضافة منتج."; return; }
+    const orig=list[i], oa=new Set((orig.designs||[]).map(d=>d.asset).filter(Boolean)), of=new Set((orig.files||[]).map(f=>f.asset));
+    prod = {...orig, designs:[...(orig.designs||[]), ...prod.designs.filter(d=>d.asset && !oa.has(d.asset))],
+                     files:[...(orig.files||[]), ...prod.files.filter(f=>!of.has(f.asset))]};
+  }
   if(i>=0) list[i]=prod; else list.push(prod);
   const btn=$("#prodSave"); btn.disabled=true;
   try{
