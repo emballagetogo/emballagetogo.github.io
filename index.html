@@ -340,6 +340,10 @@ body:not(.home) .adminrow{display:none}
 .invready{background:#e8f6ee;border:1px solid #bfe5cf;border-radius:14px;padding:12px;display:grid;gap:8px}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
 a.btn{text-decoration:none}
+.wfull{display:grid;grid-template-columns:1fr;gap:8px}
+.wfull .wact{justify-content:flex-start}
+.pwbox{display:grid;gap:6px}
+.pwbox input{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;letter-spacing:1px;min-width:0;flex:1}
 </style>
 </head>
 <body>
@@ -1608,11 +1612,16 @@ $("#msgLogout").addEventListener("click", logout);
 $("#settingsBtn").addEventListener("click", ()=>{ location.hash="settings"; });
 
 /* ---------- settings: workers (admin only) ---------- */
-let workers = null, invites = [], lastInvite = null;
+let workers = null, invites = [], lastInvite = null, activity = {};
+function ago(ts){ if(!ts) return "لم يدخل بعد"; const m=Math.round((Date.now()-new Date(ts))/60000);
+  if(m<2) return "الآن"; if(m<60) return "منذ "+m+" دقيقة"; const h=Math.round(m/60); if(h<24) return "منذ "+h+" ساعة";
+  const d=Math.round(h/24); return d<30 ? "منذ "+d+" يوم" : fmtDate(new Date(ts).getTime()); }
 async function loadWorkers(){
   const { data, error } = await sb.from("profiles").select("*").order("created_at");
   workers = error ? [] : data;
   if(isAdmin()){
+    const act = await sb.rpc("admin_worker_activity");
+    activity = {}; (act.data||[]).forEach(a=>activity[a.id]=a);
     const r = await sb.from("invites").select("*").is("used_at", null).order("created_at", { ascending:false });
     invites = (r.data||[]).filter(i=>new Date(i.expires_at) > new Date());
   }
@@ -1663,7 +1672,16 @@ function renderSettings(){
     </div>
     <div class="panel">
       <h3>العمال (${rest.length})</h3>
-      ${rest.map(w=>card(w, roleSel(w))).join("")}
+      ${rest.map(w=>{ const a=activity[w.id]||{}; const by=w.approved_by?workers.find(x=>x.id===w.approved_by):null;
+        return `<div class="wrow wfull">
+          <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(w.email)}</span>
+            <span class="wsub">${[w.job, w.phone?`<span class="ltr">${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span>
+            <span class="wsub">آخر دخول: ${ago(a.last_sign_in_at)} · انضم ${fmtDate(new Date(w.created_at).getTime())}${by?" · قبله "+esc(by.full_name||by.email):""}</span></div>
+          <div class="wact">${roleSel(w)}
+            ${(!w.is_owner || w.id===me.id)?`<button class="btn small" type="button" data-setpw="${esc(w.id)}">🔑 كلمة سر جديدة</button>`:""}
+            ${w.phone?`<a class="btn small wa" href="https://wa.me/${esc(waNum(w.phone))}" target="_blank" rel="noopener">واتساب</a>`:""}</div>
+          <div class="pwbox" id="pw-${esc(w.id)}" hidden></div>
+        </div>`; }).join("")}
       <div class="roles-help">
         <p><b>المالك:</b> أول حساب سُجّل. مدير لا يستطيع أحد تغيير دوره أو إيقافه.</p>
         <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
@@ -1688,6 +1706,33 @@ async function setRole(id, role){
   if(error){ toast("تعذر الحفظ"); } else { toast(role==="disabled"?"تم إيقاف الحساب":"تم الحفظ: "+ROLE_NAME[role]); }
   loadWorkers();
 }
+function waNum(p){ let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0")) d="213"+d.slice(1); return d; }
+function genPw(){ const a="abcdefghjkmnpqrstuvwxyz23456789"; let s=""; crypto.getRandomValues(new Uint8Array(8)).forEach(x=>s+=a[x%a.length]); return s.slice(0,4)+"-"+s.slice(4); }
+main.addEventListener("click", e=>{
+  if(location.hash!=="#settings") return;
+  const b=e.target.closest("[data-setpw]"); if(!b) return;
+  const id=b.dataset.setpw, box=$("#pw-"+id);
+  if(!box.hidden){ box.hidden=true; return; }
+  box.hidden=false;
+  box.innerHTML=`<div class="maprow"><input id="pwi-${esc(id)}" dir="ltr" value="${genPw()}" aria-label="كلمة السر الجديدة"><button class="btn small primary" type="button" data-dopw="${esc(id)}">حفظ</button></div>
+    <span class="hint">اقترحنا كلمة سر عشوائية، ويمكنك كتابة غيرها (6 أحرف على الأقل). بعد الحفظ أرسلها للعامل.</span>`;
+});
+main.addEventListener("click", async e=>{
+  if(location.hash!=="#settings") return;
+  const b=e.target.closest("[data-dopw]"); if(!b) return;
+  const id=b.dataset.dopw, pw=$("#pwi-"+id).value.trim(), box=$("#pw-"+id);
+  if(pw.length<6){ toast("6 أحرف على الأقل"); return; }
+  b.disabled=true;
+  const { data, error } = await sb.functions.invoke("admin-set-password", { body: { user_id: id, password: pw } });
+  b.disabled=false;
+  if(error || !data || !data.ok){ toast("تعذر تغيير كلمة السر"); return; }
+  const w=(workers||[]).find(x=>x.id===id)||{};
+  const msg="السلام عليكم"+(w.full_name?" "+w.full_name:"")+"، كلمة سرك الجديدة في Emballage To Go Library هي: "+pw+"\nالرابط: "+location.origin+location.pathname+"\nالإيميل: "+(w.email||"");
+  box.innerHTML=`<div class="invready"><b>تم. كلمة السر الجديدة: <span class="ltr">${esc(pw)}</span></b>
+    <div class="factions">${w.phone?`<a class="btn small wa" href="https://wa.me/${esc(waNum(w.phone))}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">أرسلها بواتساب</a>`:`<a class="btn small wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">أرسلها بواتساب</a>`}
+    <button class="btn small" type="button" data-copy="${esc(pw)}">نسخ</button></div>
+    <span class="hint">لن تظهر مرة أخرى بعد إغلاق هذه الصفحة. اطلب من العامل تغييرها من «كلمة السر» بعد الدخول.</span></div>`;
+});
 main.addEventListener("submit", async e=>{
   if(e.target.id!=="invForm") return;
   e.preventDefault();
