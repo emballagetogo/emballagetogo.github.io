@@ -7,6 +7,11 @@ create table if not exists public.clients (
   updated_at  timestamptz not null default now()
 );
 
+-- explicit grants (the project does not grant API access to new tables automatically)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.clients to authenticated;
+revoke all on public.clients from anon;
+
 alter table public.clients enable row level security;
 
 drop policy if exists "team can read clients"   on public.clients;
