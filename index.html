@@ -1504,7 +1504,7 @@ async function routeAccount(){
   if(ROLE==="disabled"){ message("هذا الحساب موقوف. تواصل مع المدير."); return; }
   showLock(false);
   $("#adminRow").hidden=false;
-  $("#whoami").textContent = (me.full_name||me.email) + " · " + (ROLE_NAME[ROLE]||ROLE);
+  $("#whoami").textContent = (me.full_name||me.email) + " · " + (me.is_owner ? "المالك" : (ROLE_NAME[ROLE]||ROLE));
   $("#settingsBtn").hidden = !canApprove(); $("#setSep").hidden = !canApprove();
   $("#settingsBtn").textContent = isAdmin() ? "الإعدادات" : "طلبات الانضمام";
   markAuthed(); render();
@@ -1583,7 +1583,7 @@ function renderSettings(){
   if(!canApprove()){ location.hash=""; return; }
   if(workers===null){ main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWorkers(); return; }
   const pend = workers.filter(w=>w.role==="pending"), rest = isAdmin() ? workers.filter(w=>w.role!=="pending") : [];
-  const roleSel = w => w.id===me.id ? `<span class="rolechip r-admin">المدير</span>` :
+  const roleSel = w => w.is_owner ? `<span class="rolechip r-admin">المالك</span>` : w.id===me.id ? `<span class="rolechip r-admin">المدير (أنت)</span>` :
     `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${["viewer","designer","editor","admin","disabled"].map(r=>`<option value="${r}"${w.role===r?" selected":""}>${ROLE_NAME[r]}</option>`).join("")}</select>
      ${["viewer","designer","editor"].includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
   const card = (w, actions) => `<div class="wrow">
@@ -1595,7 +1595,7 @@ function renderSettings(){
     <div class="panel">
       <div class="phead"><h3>طلبات الانضمام ${pend.length?`<span class="badge pdf">${pend.length}</span>`:""}</h3><button class="btn small" type="button" id="refreshW">تحديث</button></div>
       ${pend.length ? pend.map(w=>card(w, `
-        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option></select>
+        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option>${isAdmin()?`<option value="admin">المدير</option>`:""}</select>
         <button class="btn small primary" type="button" data-approve="${esc(w.id)}">قبول</button>
         <button class="btn small danger" type="button" data-reject="${esc(w.id)}">رفض</button>`)).join("")
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
@@ -1604,6 +1604,7 @@ function renderSettings(){
       <h3>العمال (${rest.length})</h3>
       ${rest.map(w=>card(w, roleSel(w))).join("")}
       <div class="roles-help">
+        <p><b>المالك:</b> أول حساب سُجّل. مدير لا يستطيع أحد تغيير دوره أو إيقافه.</p>
         <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
         <p><b>محرر:</b> يضيف ويعدّل ويحذف، حتى حذف زبون كامل.</p>
         <p><b>مصمم:</b> يضيف زبائن ومنتجات ويرفع الكليشيهات، لا يحذف ولا يغيّر معلومات زبون موجود.</p>
