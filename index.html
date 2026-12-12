@@ -346,6 +346,15 @@ a.btn{text-decoration:none}
 .pwbox input{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;letter-spacing:1px;min-width:0;flex:1}
 .noimg{width:72px;height:72px;border-radius:10px;background:var(--soft);border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--muted);text-align:center}
 .thumbtxt{display:flex;align-items:center;justify-content:center;height:100%;font-size:.7rem;font-weight:800;color:var(--ink);padding:2px;overflow:hidden}
+
+.field{position:relative}
+.suggestbox{position:absolute;top:100%;right:0;left:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px rgba(0,40,80,.18);max-height:260px;overflow:auto;margin-top:4px;padding:4px}
+.suggestbox button{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;width:100%;text-align:right;border:0;background:none;padding:9px 10px;border-radius:9px;font-weight:600}
+.suggestbox button:hover,.suggestbox button:focus{background:var(--soft)}
+.suggestbox span{color:var(--muted);font-size:.82rem}
+.catlist{display:flex;flex-wrap:wrap;gap:6px}
+.catchip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:.85rem;font-weight:700}
+.catchip button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;font-size:.7rem;color:var(--danger)}
 </style>
 </head>
 <body>
@@ -464,8 +473,8 @@ a.btn{text-decoration:none}
     <h2 id="prodTitle">منتج جديد</h2>
     <div class="fgrid">
       <div class="field full"><label for="p-name">اسم المنتج *</label>
-        <input id="p-name" list="p-names" placeholder="علبة بيتزا، علبة تاكوس، علبة حلويات…">
-        <datalist id="p-names"><option value="علبة بيتزا"><option value="علبة بيتزا ميغا"><option value="علبة بيتزا صغيرة"><option value="علبة تاكوس"><option value="علبة برغر"><option value="علبة شاورما"><option value="علبة حلويات"><option value="علبة كيك"><option value="علبة كرواسون"><option value="كيس ورقي"></datalist>
+        <input id="p-name" autocomplete="off" placeholder="علبة بيتزا، علبة تاكوس، علبة حلويات…">
+        <div class="suggestbox" id="pSuggest" hidden></div>
       </div>
       <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="33×33×4 سم"></div>
       <div class="field"><label for="p-board">نوع الكرتون / الورق</label><input id="p-board" placeholder="كرافت بني، أبيض مقوى، E-flute…"></div>
@@ -1627,6 +1636,7 @@ async function loadWorkers(){
   const { data, error } = await sb.from("profiles").select("*").order("created_at");
   workers = error ? [] : data;
   if(isAdmin()){
+    await loadCatalog(true);
     const act = await sb.rpc("admin_worker_activity");
     activity = {}; (act.data||[]).forEach(a=>activity[a.id]=a);
     const r = await sb.from("invites").select("*").is("used_at", null).order("created_at", { ascending:false });
@@ -1664,6 +1674,17 @@ function renderSettings(){
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
     </div>
     ${isAdmin()?`<div class="panel">
+      <div class="phead"><h3>كتالوج المنتجات (${(catalog||[]).length})</h3></div>
+      <p class="hint" style="margin:0">تظهر هذه المنتجات كاقتراحات عند إضافة منتج لزبون. كل منتج جديد يُحفظ هنا تلقائياً.</p>
+      <form id="catForm" class="invform" novalidate>
+        <input id="catName" placeholder="اسم المنتج: علبة بيتزا ميغا" aria-label="اسم المنتج">
+        <input id="catSize" placeholder="المقاس: 40×40×4 سم" aria-label="المقاس">
+        <input id="catBoard" placeholder="نوع الكرتون" aria-label="نوع الكرتون" style="grid-column:1/-1">
+        <button class="btn primary" type="submit">+ إضافة إلى الكتالوج</button>
+      </form>
+      <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}">✕</button></span>`).join("")}</div>
+    </div>
+    <div class="panel">
       <h3>إضافة عامل</h3>
       <form id="invForm" class="invform" novalidate>
         <input id="invName" placeholder="اسم العامل" aria-label="اسم العامل">
@@ -1741,6 +1762,21 @@ main.addEventListener("click", async e=>{
     <span class="hint">لن تظهر مرة أخرى بعد إغلاق هذه الصفحة. اطلب من العامل تغييرها من «كلمة السر» بعد الدخول.</span></div>`;
 });
 main.addEventListener("submit", async e=>{
+  if(e.target.id!=="catForm") return;
+  e.preventDefault();
+  const name=$("#catName").value.trim(), size=$("#catSize").value.trim(), board=$("#catBoard").value.trim();
+  if(!name){ toast("اكتب اسم المنتج"); return; }
+  const { error } = await sb.from("catalog").insert({ name, size, board });
+  toast(error ? (/duplicate|unique/i.test(error.message)?"هذا المنتج موجود في الكتالوج":"تعذر الإضافة") : "أُضيف إلى الكتالوج");
+  loadWorkers();
+});
+main.addEventListener("click", async e=>{
+  if(location.hash!=="#settings") return;
+  const d=e.target.closest("[data-delcat]"); if(!d) return;
+  const { error } = await sb.from("catalog").delete().eq("id", d.dataset.delcat);
+  toast(error?"تعذر الحذف":"حُذف من الكتالوج"); loadWorkers();
+});
+main.addEventListener("submit", async e=>{
   if(e.target.id!=="invForm") return;
   e.preventDefault();
   const full_name=$("#invName").value.trim(), email=$("#invEmail").value.trim().toLowerCase(), role=$("#invRole").value, can_approve=$("#invCanApp").checked;
@@ -1770,6 +1806,45 @@ main.addEventListener("change", async e=>{
     loadWorkers();
   }
 });
+
+
+/* ---------- product catalog ---------- */
+let catalog = null;
+async function loadCatalog(force){
+  if(catalog && !force) return catalog;
+  const { data } = await sb.from("catalog").select("*").order("name");
+  catalog = data || []; return catalog;
+}
+function catSuggest(){
+  const box=$("#pSuggest"), q=norm($("#p-name").value);
+  const list=(catalog||[]);
+  const starts=list.filter(x=>!q || norm(x.name).startsWith(q));
+  const contains=q ? list.filter(x=>!norm(x.name).startsWith(q) && norm(x.name+" "+x.size).split(" ").some(w=>w.startsWith(q))) : [];
+  const res=[...starts, ...contains].slice(0,30);
+  if(!res.length){ box.hidden=true; return; }
+  box.innerHTML = res.map(x=>`<button type="button" data-cat="${esc(x.id)}"><b>${esc(x.name)}</b>${x.size?`<span>${esc(x.size)}</span>`:""}${x.board?`<span>${esc(x.board)}</span>`:""}</button>`).join("");
+  box.hidden=false;
+}
+$("#p-name").addEventListener("focus", async ()=>{ await loadCatalog(); catSuggest(); });
+$("#p-name").addEventListener("input", catSuggest);
+$("#p-name").addEventListener("blur", ()=>setTimeout(()=>{ $("#pSuggest").hidden=true; },200));
+$("#pSuggest").addEventListener("mousedown", e=>e.preventDefault());
+$("#pSuggest").addEventListener("click", e=>{
+  const b=e.target.closest("[data-cat]"); if(!b) return;
+  const x=(catalog||[]).find(c=>c.id===b.dataset.cat); if(!x) return;
+  $("#p-name").value=x.name;
+  if(x.size) $("#p-size").value=x.size;
+  if(x.board && !$("#p-board").value.trim()) $("#p-board").value=x.board;
+  $("#pSuggest").hidden=true; $("#p-size").focus();
+});
+async function learnProduct(name, size, board){
+  if(!canUpload() || !name) return;
+  await loadCatalog();
+  const exists=(catalog||[]).some(x=>norm(x.name)===norm(name) && norm(x.size)===norm(size));
+  if(exists) return;
+  const { data } = await sb.from("catalog").insert({ name, size, board }).select().single();
+  if(data) catalog.push(data);
+}
 
 /* ---------- product dialog ---------- */
 let prodCtx=null, prodDelArmed=false;
@@ -1826,6 +1901,7 @@ $("#prodForm").addEventListener("submit", async e=>{
     if(canEdit() && newMap !== (c.map||"")) patch.map = newMap;
     await saveClient(c, patch);
     selProd=prod.id; currentImg=-1; closeProduct(); toast("تم حفظ المنتج");
+    learnProduct(prod.name, prod.size, prod.board);
   }catch(err){ $("#prodErr").textContent = err&&err.code==="invalid_argument" ? "ليست لديك صلاحية التعديل." : "تعذر الحفظ الآن، أعد المحاولة."; }
   finally{ btn.disabled=false; }
 });
