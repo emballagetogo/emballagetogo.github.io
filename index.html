@@ -547,7 +547,8 @@ function rid(){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; let s=""; const 
 
 const listeners = new Set(); let channel=null, refetchT=null;
 async function fetchAll(){
-  const { data, error } = await sb.from("clients").select("id,data").order("id");
+  const fn = window.ROLE==="driver" ? "driver_clients" : window.ROLE==="operator" ? "operator_clients" : null;
+  const { data, error } = fn ? await sb.rpc(fn) : await sb.from("clients").select("id,data").order("id");
   if(error) throw err(error);
   const docs = data.filter(r=>!String(r.id).startsWith("_")).map(r=>({ id:r.id, exists:true, data:()=>r.data, metadata:{fromCache:false,hasPendingWrites:false} }));
   return { docs, size:docs.length, empty:!docs.length, metadata:{fromCache:false,hasPendingWrites:false}, docChanges:()=>[] };
@@ -557,7 +558,7 @@ function scheduleRefetch(){ clearTimeout(refetchT); refetchT=setTimeout(broadcas
 function ensureChannel(){
   if(channel) return;
   channel = sb.channel("clients-live").on("postgres_changes", { event:"*", schema:"public", table:"clients" }, scheduleRefetch).subscribe();
-  setInterval(broadcast, 60000); // safety net if realtime drops
+  setInterval(broadcast, (window.ROLE==="driver"||window.ROLE==="operator") ? 30000 : 60000); // safety net / filtered roles
 }
 async function getData(id){ const { data, error } = await sb.from("clients").select("data").eq("id", id).maybeSingle(); if(error) throw err(error); return data ? data.data : null; }
 function docRef(id){
