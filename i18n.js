@@ -86,6 +86,12 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "أدخل كود الدخول": "Entrez le code d'accès",
+    "الدخول بالكود": "Connexion par code",
+    "تسجيل الدخول": "Se connecter",
+    "إنشاء حساب جديد": "Créer un compte",
+    "تسجيل الدخول بالإيميل": "Connexion par email",
+
     "🔢 كود الدخول للعمال": "🔢 Code d'accès des employés",
     "كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به بلا إيميل ولا كلمة سر، ويشاهدون الزبائن فقط بلا أي تعديل.": "Un seul code pour tous les employés sauf administrateur, éditeur et designer. Connexion sans email ni mot de passe, consultation uniquement, sans modification.",
     "تغيير الكود": "Changer le code",

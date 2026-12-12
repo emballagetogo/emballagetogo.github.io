@@ -307,9 +307,11 @@ body.locked .hero,body.locked main,body.locked .bottombar{visibility:hidden}
 body:not(.home) .adminrow{display:none}
 
 .lockpane{width:100%;display:flex;flex-direction:column;gap:12px;align-items:stretch}
-.authtabs{display:grid;grid-template-columns:1fr 1fr 1fr;background:rgba(255,255,255,.14);border-radius:16px;padding:4px;gap:4px}
-.atab{border:0;border-radius:12px;padding:10px;background:transparent;color:#fff;font-weight:800}
-.atab.on{background:#fff;color:var(--brand)}
+.authtabs{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:6px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.10)}
+.atab{border:0;background:none;color:#fff;opacity:.85;font-size:.85rem;font-weight:700;padding:4px 8px;text-decoration:underline;text-underline-offset:4px}
+.atab.on{display:none}
+.authtabs .atab:not(.on)~.atab:not(.on)::before{content:"·";display:inline-block;margin-inline-end:12px;text-decoration:none;opacity:.7}
+#aCode{font-size:2rem;padding:16px}
 .lockmsg{margin:0;font-size:1.05rem;line-height:1.8;background:rgba(255,255,255,.14);border-radius:16px;padding:16px}
 .lockfields input[dir="ltr"]{text-align:center}
 .adminrow{flex-wrap:wrap;justify-content:center}
@@ -407,11 +409,7 @@ h3.clh{margin:6px 0 8px}
     <button type="button" class="langbtn" data-no-tr onclick="setLang(window.LANG==='fr'?'ar':'fr')"></button>
     <form id="authForm" class="lockpane" novalidate>
       <p class="lockmsg" id="inviteNote" hidden></p>
-      <div class="authtabs" role="tablist">
-        <button type="button" class="atab" data-mode="code" role="tab">🔢 بالكود</button>
-        <button type="button" class="atab on" data-mode="login" role="tab">بالإيميل</button>
-        <button type="button" class="atab" data-mode="signup" role="tab">حساب جديد</button>
-      </div>
+      <p class="locksub" id="aTitle">أدخل كود الدخول</p>
       <div class="lockfields">
         <input id="aCode" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000" aria-label="الكود" dir="ltr" maxlength="9" hidden>
         <input id="aEmail" type="email" autocomplete="email" placeholder="الإيميل" aria-label="الإيميل" dir="ltr">
@@ -420,6 +418,11 @@ h3.clh{margin:6px 0 8px}
       </div>
       <p class="lockerr" id="aErr" role="alert"></p>
       <button class="lockbtn" type="submit" id="aBtn">دخول</button>
+      <div class="authtabs">
+        <button type="button" class="atab" data-mode="code">الدخول بالكود</button>
+        <button type="button" class="atab" data-mode="login">تسجيل الدخول</button>
+        <button type="button" class="atab" data-mode="signup">إنشاء حساب جديد</button>
+      </div>
     </form>
 
     <form id="profForm" class="lockpane" novalidate hidden>
@@ -1666,6 +1669,7 @@ function setAuthMode(m){
   $("#aPw2").hidden = m!=="signup";
   $("#aPw").setAttribute("autocomplete", m==="signup"?"new-password":"current-password");
   $("#aBtn").textContent = m==="signup" ? "إنشاء الحساب" : "دخول";
+  $("#aTitle").textContent = code ? "أدخل كود الدخول" : m==="signup" ? "إنشاء حساب جديد" : "تسجيل الدخول بالإيميل";
   $("#aErr").textContent="";
   try{ localStorage.setItem("etg-auth-mode", m==="signup"?"login":m); }catch(e){}
   if(code) setTimeout(()=>$("#aCode").focus(),30);
