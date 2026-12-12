@@ -335,6 +335,7 @@ body:not(.home) .adminrow{display:none}
 .invform{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .invform input{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600;min-width:0}
 .invform .btn{grid-column:1/-1;justify-content:center}
+.invform .invhint{grid-column:1/-1}
 @media (max-width:520px){.invform{grid-template-columns:1fr}}
 .invready{background:#e8f6ee;border:1px solid #bfe5cf;border-radius:14px;padding:12px;display:grid;gap:8px}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none}
@@ -1536,11 +1537,11 @@ async function routeAccount(){
     const { data: inf } = await sb.rpc("invite_info", { p_token: inviteToken });
     inviteInfo = inf && inf[0] || null;
     if(inviteInfo){
-      $("#aEmail").value = inviteInfo.email; $("#aEmail").readOnly = true;
+      if(inviteInfo.email){ $("#aEmail").value = inviteInfo.email; $("#aEmail").readOnly = true; }
       $("#inviteNote").hidden=false;
-      $("#inviteNote").textContent = "مرحباً"+(inviteInfo.full_name?" "+inviteInfo.full_name:"")+"، أنت مدعو للانضمام كـ «"+(ROLE_NAME[inviteInfo.role]||inviteInfo.role)+"». اختر كلمة سرك.";
+      $("#inviteNote").textContent = "مرحباً"+(inviteInfo.full_name?" "+inviteInfo.full_name:"")+"، أنت مدعو للانضمام كـ «"+(ROLE_NAME[inviteInfo.role]||inviteInfo.role)+"». "+(inviteInfo.email?"اختر كلمة سرك.":"اكتب إيميلك واختر كلمة سرك.");
       document.querySelector(".authtabs").hidden = true;
-      setTimeout(()=>$("#aPw").focus(),50);
+      setTimeout(()=>(inviteInfo.email?$("#aPw"):$("#aEmail")).focus(),50);
     } else {
       $("#aErr").textContent = "رابط الدعوة غير صالح أو انتهت مدته. اطلب رابطاً جديداً من المدير.";
       inviteToken = null;
@@ -1623,7 +1624,7 @@ function inviteButtons(i){
   const t=encodeURIComponent(inviteText(i));
   return `<a class="btn small wa" href="https://wa.me/?text=${t}" target="_blank" rel="noopener">واتساب</a>
     <button class="btn small" type="button" data-copy="${esc(inviteUrl(i.token))}">نسخ الرابط</button>
-    <a class="btn small" href="mailto:${esc(i.email)}?subject=${encodeURIComponent("دعوة إلى Emballage To Go Library")}&body=${t}">إيميل</a>`;
+    <a class="btn small" href="mailto:${esc(i.email||"")}?subject=${encodeURIComponent("دعوة إلى Emballage To Go Library")}&body=${t}">إيميل</a>`;
 }
 function renderSettings(){
   if(!canApprove()){ location.hash=""; return; }
@@ -1650,14 +1651,15 @@ function renderSettings(){
       <h3>إضافة عامل</h3>
       <form id="invForm" class="invform" novalidate>
         <input id="invName" placeholder="اسم العامل" aria-label="اسم العامل">
-        <input id="invEmail" type="email" dir="ltr" placeholder="إيميل العامل" aria-label="إيميل العامل">
+        <input id="invEmail" type="email" dir="ltr" placeholder="إيميل العامل (اختياري)" aria-label="إيميل العامل">
         <select id="invRole" class="rolesel" aria-label="الدور">${roleOptions([...MEMBER_ROLES,"admin"],"viewer")}</select>
         <label class="apchk"><input type="checkbox" id="invCanApp"> يقبل طلبات الانضمام</label>
+        <span class="hint invhint">بدون إيميل: الرابط يعمل مرة واحدة لأي إيميل خلال 48 ساعة. للمحرر والمدير الإيميل إجباري.</span>
         <button class="btn primary" type="submit" id="invBtn">إنشاء رابط الدعوة</button>
       </form>
       <p class="err" id="invErr" role="alert"></p>
-      ${lastInvite?`<div class="invready"><b>رابط دعوة ${esc(lastInvite.full_name||lastInvite.email)} جاهز. أرسله له:</b><div class="factions">${inviteButtons(lastInvite)}</div><span class="hint">صالح لمدة 7 أيام، ويُستعمل مرة واحدة فقط بهذا الإيميل.</span></div>`:""}
-      ${invites.length?`<h3 style="font-size:.95rem;margin-top:6px">دعوات لم تُستعمل بعد (${invites.length})</h3>${invites.map(i=>`<div class="wrow"><div class="wmain"><b>${esc(i.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(i.email)}</span><span class="wsub">${ROLE_NAME[i.role]||i.role} · تنتهي ${fmtDate(new Date(i.expires_at).getTime())}</span></div><div class="wact">${inviteButtons(i)}<button class="btn small danger" type="button" data-delinv="${esc(i.token)}">إلغاء</button></div></div>`).join("")}`:""}
+      ${lastInvite?`<div class="invready"><b>رابط دعوة ${esc(lastInvite.full_name||lastInvite.email||"العامل")} جاهز. أرسله له:</b><div class="factions">${inviteButtons(lastInvite)}</div><span class="hint">${lastInvite.email?"صالح 7 أيام، ويُستعمل مرة واحدة فقط بهذا الإيميل.":"صالح 48 ساعة، ويُستعمل مرة واحدة فقط بأي إيميل. أرسله في رسالة خاصة، وليس في مجموعة."}</span></div>`:""}
+      ${invites.length?`<h3 style="font-size:.95rem;margin-top:6px">دعوات لم تُستعمل بعد (${invites.length})</h3>${invites.map(i=>`<div class="wrow"><div class="wmain"><b>${esc(i.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(i.email||"أي إيميل")}</span><span class="wsub">${ROLE_NAME[i.role]||i.role} · تنتهي ${fmtDate(new Date(i.expires_at).getTime())}</span></div><div class="wact">${inviteButtons(i)}<button class="btn small danger" type="button" data-delinv="${esc(i.token)}">إلغاء</button></div></div>`).join("")}`:""}
     </div>
     <div class="panel">
       <h3>العمال (${rest.length})</h3>
@@ -1690,10 +1692,11 @@ main.addEventListener("submit", async e=>{
   if(e.target.id!=="invForm") return;
   e.preventDefault();
   const full_name=$("#invName").value.trim(), email=$("#invEmail").value.trim().toLowerCase(), role=$("#invRole").value, can_approve=$("#invCanApp").checked;
-  if(!/^\S+@\S+\.\S+$/.test(email)){ $("#invErr").textContent="اكتب إيميل العامل بشكل صحيح."; return; }
-  if((workers||[]).some(w=>w.email.toLowerCase()===email)){ $("#invErr").textContent="هذا الإيميل مسجّل من قبل في قائمة العمال."; return; }
+  if(!email && (role==="editor"||role==="admin")){ $("#invErr").textContent="لدور «"+ROLE_NAME[role]+"» يجب كتابة إيميل العامل، لأنه يستطيع الحذف."; return; }
+  if(email && !/^\S+@\S+\.\S+$/.test(email)){ $("#invErr").textContent="اكتب إيميل العامل بشكل صحيح، أو اتركه فارغاً."; return; }
+  if(email && (workers||[]).some(w=>w.email.toLowerCase()===email)){ $("#invErr").textContent="هذا الإيميل مسجّل من قبل في قائمة العمال."; return; }
   $("#invBtn").disabled=true;
-  const { data, error } = await sb.from("invites").insert({ email, full_name, role, can_approve: can_approve && role!=="admin" }).select().single();
+  const { data, error } = await sb.from("invites").insert({ email: email || null, full_name, role, can_approve: can_approve && role!=="admin" }).select().single();
   $("#invBtn").disabled=false;
   if(error){ $("#invErr").textContent="تعذر إنشاء الدعوة، أعد المحاولة."; return; }
   lastInvite = data; toast("رابط الدعوة جاهز"); loadWorkers();
