@@ -830,8 +830,8 @@ function renderList(){
   } else {
     html += `<div class="results">` + list.map(c=>{
       const np=productsOf(c).length;
-      const sub = [c.type, c.wilaya, np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):""].filter(Boolean).map(esc).join(" · ");
-      const mh=mapHref(c);
+      const sub = [c.type, c.wilaya, ROLE==="driver"?c.phone:(np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):"")].filter(Boolean).map(esc).join(" · ");
+      const mh=seesContact()?mapHref(c):"";
       return `<div class="rwrap"><a class="rrow" href="#c-${esc(c.id)}">
         <span class="rname">${highlight(c.name,q)}</span>
         ${sub?`<span class="rsub">${sub}</span>`:""}
@@ -901,7 +901,7 @@ function renderDetail(c){
       <div class="idtext">
         <h2>${esc(c.name)}</h2>
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
-        ${mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
+        ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
           ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
@@ -910,19 +910,19 @@ function renderDetail(c){
       </div>
     </div>
 
-    <div class="prodbar">
+    ${seesProducts()?`<div class="prodbar">
       <div class="phead"><h3>المنتجات (${prods.length})</h3>${canUpload()?`<button class="btn small addprod" type="button" id="newProd">+ منتج جديد</button>`:""}</div>
       ${prods.length?`<div class="ptabs">${tabs}</div>`:`<div class="empty">لا توجد منتجات بعد. أضف أول منتج: علبة بيتزا، علبة تاكوس، علبة حلويات…</div>`}
     </div>
 
-    ${prodPanel}
+    ${prodPanel}`:""}
 
-    <div class="panel">
+    ${seesContact()?`<div class="panel">
       <h3>معلومات الزبون</h3>
       ${info?`<dl class="info">${info}</dl>`:`<p class="hint" style="margin:0">لا توجد معلومات اتصال بعد.</p>`}
       ${c.notes?`<p class="notes">${esc(c.notes)}</p>`:""}
       ${c.updatedAt?`<div class="stamp">آخر تحديث: ${fmtDate(c.updatedAt)}</div>`:""}
-    </div>
+    </div>`:""}
   </section>`;
 }
 
@@ -1475,7 +1475,9 @@ $("#geoBtn").addEventListener("click", ()=>{
 });
 
 /* ---------- accounts: sign-up, login, profile, approval ---------- */
-const ROLE_NAME = {admin:"المدير", editor:"محرر", designer:"مصمم", viewer:"مشاهد", pending:"في الانتظار", disabled:"موقوف"};
+const ROLE_NAME = {admin:"المدير", editor:"محرر", designer:"مصمم", operator:"عامل آلات", driver:"سائق", viewer:"مشاهد", pending:"في الانتظار", disabled:"موقوف"};
+const MEMBER_ROLES = ["viewer","driver","operator","designer","editor"];
+function roleOptions(list, sel){ return list.map(r=>`<option value="${r}"${r===sel?" selected":""}>${ROLE_NAME[r]}</option>`).join(""); }
 let me = null; // {id,email,full_name,phone,job,role}
 let authMode = "login";
 let inviteToken = (/^#invite-([a-f0-9]{16,64})$/.exec(location.hash)||[])[1] || null;
@@ -1485,7 +1487,9 @@ function canEdit(){ return ROLE==="admin"||ROLE==="editor"; }
 function canUpload(){ return ROLE==="admin"||ROLE==="editor"||ROLE==="designer"; }
 function canDelete(){ return ROLE==="admin"||ROLE==="editor"; }
 function isAdmin(){ return ROLE==="admin"; }
-function canApprove(){ return isAdmin() || !!(me && me.can_approve && ["viewer","designer","editor"].includes(ROLE)); }
+function canApprove(){ return isAdmin() || !!(me && me.can_approve && MEMBER_ROLES.includes(ROLE)); }
+function seesProducts(){ return ROLE!=="driver"; }
+function seesContact(){ return ROLE!=="operator"; }
 function pane(id){ ["authForm","profForm","pwForm","msgPane"].forEach(p=>$("#"+p).hidden = p!==id); }
 function showLock(on){ $("#lock").hidden=!on; document.body.classList.toggle("locked", on); }
 function setAuthMode(m){
@@ -1625,8 +1629,8 @@ function renderSettings(){
   if(workers===null){ main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWorkers(); return; }
   const pend = workers.filter(w=>w.role==="pending"), rest = isAdmin() ? workers.filter(w=>w.role!=="pending") : [];
   const roleSel = w => w.is_owner ? `<span class="rolechip r-admin">المالك</span>` : w.id===me.id ? `<span class="rolechip r-admin">المدير (أنت)</span>` :
-    `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${["viewer","designer","editor","admin","disabled"].map(r=>`<option value="${r}"${w.role===r?" selected":""}>${ROLE_NAME[r]}</option>`).join("")}</select>
-     ${["viewer","designer","editor"].includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
+    `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${roleOptions([...MEMBER_ROLES,"admin","disabled"], w.role)}</select>
+     ${MEMBER_ROLES.includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
   const card = (w, actions) => `<div class="wrow">
       <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(w.email)}</span>
       <span class="wsub">${[w.job, w.phone].filter(Boolean).map(esc).join(" · ")}</span></div>
@@ -1636,7 +1640,7 @@ function renderSettings(){
     <div class="panel">
       <div class="phead"><h3>طلبات الانضمام ${pend.length?`<span class="badge pdf">${pend.length}</span>`:""}</h3><button class="btn small" type="button" id="refreshW">تحديث</button></div>
       ${pend.length ? pend.map(w=>card(w, `
-        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option>${isAdmin()?`<option value="admin">المدير</option>`:""}</select>
+        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور">${roleOptions(isAdmin()?[...MEMBER_ROLES,"admin"]:MEMBER_ROLES,"viewer")}</select>
         <button class="btn small primary" type="button" data-approve="${esc(w.id)}">قبول</button>
         <button class="btn small danger" type="button" data-reject="${esc(w.id)}">رفض</button>`)).join("")
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
@@ -1646,7 +1650,7 @@ function renderSettings(){
       <form id="invForm" class="invform" novalidate>
         <input id="invName" placeholder="اسم العامل" aria-label="اسم العامل">
         <input id="invEmail" type="email" dir="ltr" placeholder="إيميل العامل" aria-label="إيميل العامل">
-        <select id="invRole" class="rolesel" aria-label="الدور"><option value="viewer">مشاهد</option><option value="designer">مصمم</option><option value="editor">محرر</option><option value="admin">المدير</option></select>
+        <select id="invRole" class="rolesel" aria-label="الدور">${roleOptions([...MEMBER_ROLES,"admin"],"viewer")}</select>
         <label class="apchk"><input type="checkbox" id="invCanApp"> يقبل طلبات الانضمام</label>
         <button class="btn primary" type="submit" id="invBtn">إنشاء رابط الدعوة</button>
       </form>
@@ -1662,7 +1666,9 @@ function renderSettings(){
         <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
         <p><b>محرر:</b> يضيف ويعدّل ويحذف، حتى حذف زبون كامل.</p>
         <p><b>مصمم:</b> يضيف زبائن ومنتجات ويرفع الكليشيهات، لا يحذف ولا يغيّر معلومات زبون موجود.</p>
-        <p><b>مشاهد:</b> يرى فقط ويحمّل الملفات.</p>
+        <p><b>عامل آلات:</b> يرى الكليشي والألوان والمرجع ومكان التخزين والبطاقة التقنية. لا يرى هاتف الزبون ولا عنوانه، ولا يعدّل شيئاً.</p>
+        <p><b>سائق:</b> يرى اسم الزبون وهاتفه وعنوانه وزر Google Maps فقط. لا يرى الكليشيهات ولا الملفات، ولا يعدّل شيئاً.</p>
+        <p><b>مشاهد:</b> يرى كل شيء ويحمّل الملفات، ولا يعدّل شيئاً.</p>
         <p><b>موقوف:</b> لا يستطيع الدخول.</p>
         <p><b>يقبل طلبات الانضمام:</b> يرى طلبات العمال الجدد ويقبلهم كمشاهد أو مصمم أو محرر أو يرفضهم. لا يرى قائمة العمال ولا يغيّر أدوارهم.</p>
       </div>
