@@ -799,12 +799,12 @@ function boxSvg(c){
 })();
 
 /* ---------- routing ---------- */
-window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; if(location.hash==="#settings"){ workers=null; lastInvite=null; lastCode=null; } render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", ()=>{ currentImg=-1; selProd=null; if(location.hash==="#settings"){ workers=null; lastInvite=null; sharedCode=undefined; } render(); window.scrollTo(0,0); });
 function currentId(){ const h=location.hash.slice(1); return h.startsWith("c-") ? h.slice(2) : null; }
 
 /* ---------- render ---------- */
 function render(){
-  $("#addBtn").hidden = !canUpload(); $("#addBtn").disabled = !db;
+  $("#addBtn").hidden = !canEdit(); $("#addBtn").disabled = !db;
   if(location.hash==="#settings"){ document.body.classList.remove("home"); document.body.classList.add("compact","in-detail"); renderSettings(); return; }
   const wid = currentWhId();
   if(wid){ const w=wholesalers.find(x=>x.id===wid); document.body.classList.remove("home","searching"); document.body.classList.add("compact","in-detail");
@@ -997,7 +997,7 @@ function renderDetail(c){
   if(p){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
-        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">📄 تحميل البطاقة التقنية</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
+        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">📄 تحميل البطاقة التقنية</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"رفع الملفات"}</button>`:""}</div></div>
       ${p.photo&&p.photo.asset?`<a class="prodphoto" href="${esc(blobUrl(p.photo.asset))}" target="_blank" rel="noopener"><span class="ptag">📷 صورة المنتج</span><img src="${esc(blobUrl(p.photo.asset))}" alt="صورة ${esc(p.name||"المنتج")}"></a>`:""}
       <h3 class="clh">🖨️ الكليشي</h3>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div>
@@ -1032,7 +1032,7 @@ function renderDetail(c){
     </div>
 
     ${seesProducts()?`<div class="prodbar">
-      <div class="phead"><h3>المنتجات (${prods.length})</h3>${canUpload()?`<button class="btn small addprod" type="button" id="newProd">+ منتج جديد</button>`:""}</div>
+      <div class="phead"><h3>المنتجات (${prods.length})</h3>${canEdit()?`<button class="btn small addprod" type="button" id="newProd">+ منتج جديد</button>`:""}</div>
       ${prods.length?`<div class="ptabs">${tabs}</div>`:`<div class="empty">لا توجد منتجات بعد. أضف أول منتج: علبة بيتزا، علبة تاكوس، علبة حلويات…</div>`}
     </div>
 
@@ -1689,7 +1689,7 @@ async function routeAccount(){
   if(ROLE==="disabled"){ message("هذا الحساب موقوف. تواصل مع المدير."); return; }
   showLock(false);
   $("#adminRow").hidden=false;
-  $("#whoami").textContent = (me.full_name||me.email) + " · " + (me.is_owner ? "المالك" : (ROLE_NAME[ROLE]||ROLE));
+  $("#whoami").textContent = me.by_code ? "🔢 دخول بالكود · مشاهدة فقط" : (me.full_name||me.email) + " · " + (me.is_owner ? "المالك" : (ROLE_NAME[ROLE]||ROLE));
   $("#settingsBtn").hidden = !canApprove(); $("#setSep").hidden = !canApprove();
   $("#changePw").hidden = !!me.by_code; if($("#changePw").nextElementSibling) $("#changePw").nextElementSibling.hidden = !!me.by_code;
   $("#settingsBtn").textContent = isAdmin() ? "الإعدادات" : "طلبات الانضمام";
@@ -1795,7 +1795,7 @@ $("#msgLogout").addEventListener("click", logout);
 $("#settingsBtn").addEventListener("click", ()=>{ location.hash="settings"; });
 
 /* ---------- settings: workers (admin only) ---------- */
-let workers = null, invites = [], lastInvite = null, lastCode = null, activity = {};
+let workers = null, invites = [], lastInvite = null, sharedCode = undefined, activity = {};
 function ago(ts){ if(!ts) return "لم يدخل بعد"; const m=Math.round((Date.now()-new Date(ts))/60000);
   if(m<2) return "الآن"; if(m<60) return "منذ "+m+" دقيقة"; const h=Math.round(m/60); if(h<24) return "منذ "+h+" ساعة";
   const d=Math.round(h/24); return d<30 ? "منذ "+d+" يوم" : fmtDate(new Date(ts).getTime()); }
@@ -1822,8 +1822,9 @@ function inviteButtons(i){
 function renderSettings(){
   if(!canApprove()){ location.hash=""; return; }
   if(workers===null){ main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWorkers(); return; }
-  const pend = workers.filter(w=>w.role==="pending"), rest = isAdmin() ? workers.filter(w=>w.role!=="pending") : [];
-  const roleSel = w => w.by_code && w.id!==me.id ? `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||"")}">${roleOptions(CODE_ROLES.concat("disabled"), w.role)}</select>` : w.is_owner ? `<span class="rolechip r-admin">المالك</span>` : w.id===me.id ? `<span class="rolechip r-admin">المدير (أنت)</span>` :
+  const pend = workers.filter(w=>w.role==="pending"), rest = isAdmin() ? workers.filter(w=>w.role!=="pending" && !w.by_code) : [];
+  if(isAdmin() && sharedCode===undefined){ sharedCode=null; loadSharedCode(); }
+  const roleSel = w => w.is_owner ? `<span class="rolechip r-admin">المالك</span>` : w.id===me.id ? `<span class="rolechip r-admin">المدير (أنت)</span>` :
     `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${roleOptions([...MEMBER_ROLES,"admin","disabled"], w.role)}</select>
      ${MEMBER_ROLES.includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
   const card = (w, actions) => `<div class="wrow">
@@ -1835,7 +1836,7 @@ function renderSettings(){
     <div class="panel">
       <div class="phead"><h3>طلبات الانضمام ${pend.length?`<span class="badge pdf">${pend.length}</span>`:""}</h3><button class="btn small" type="button" id="refreshW">تحديث</button></div>
       ${pend.length ? pend.map(w=>card(w, `
-        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور">${roleOptions(isAdmin()?[...MEMBER_ROLES,"admin"]:MEMBER_ROLES,"viewer")}</select>
+        <select class="rolesel" id="ap-${esc(w.id)}" aria-label="الدور">${roleOptions(isAdmin()?[...STAFF_ROLES,"admin"]:STAFF_ROLES,"designer")}</select>
         <button class="btn small primary" type="button" data-approve="${esc(w.id)}">قبول</button>
         <button class="btn small danger" type="button" data-reject="${esc(w.id)}">رفض</button>`)).join("")
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
@@ -1852,23 +1853,19 @@ function renderSettings(){
       <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}">✕</button></span>`).join("")}</div>
     </div>
     <div class="panel">
-      <h3>🔢 إضافة عامل بالكود</h3>
-      <p class="hint" style="margin:0">للسائق وعامل الآلات والمشاهد: يدخل بكود من 8 أرقام فقط، بلا إيميل ولا كلمة سر.</p>
-      <form id="codeForm" class="invform" novalidate>
-        <input id="cwName" placeholder="اسم العامل" aria-label="اسم العامل">
-        <input id="cwPhone" inputmode="tel" dir="ltr" placeholder="رقم هاتفه (لإرسال الكود في واتساب)" aria-label="رقم الهاتف">
-        <select id="cwRole" class="rolesel" aria-label="الدور">${roleOptions(CODE_ROLES,"driver")}</select>
-        <button class="btn primary" type="submit" id="cwBtn">إنشاء الكود</button>
-      </form>
-      <p class="err" id="cwErr" role="alert"></p>
-      ${lastCode?`<div class="invready"><b>كود ${esc(lastCode.name)} جاهز:</b><div class="codebig">${esc(fmtCode(lastCode.code))}</div><div class="factions">${codeButtons(lastCode)}</div><span class="hint">احفظه أو أرسله الآن: لن يظهر مرة أخرى. إذا ضاع، اضغط «🔢 كود جديد» بجانب اسمه.</span></div>`:""}
+      <h3>🔢 كود الدخول للعمال</h3>
+      <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به بلا إيميل ولا كلمة سر، ويشاهدون الزبائن فقط بلا أي تعديل.</p>
+      ${sharedCode===null?`<p class="hint">جارٍ التحميل…</p>`:sharedCode&&sharedCode.code?`<div class="codebig">${esc(fmtCode(sharedCode.code))}</div>
+        <div class="factions">${codeButtons(sharedCode.code)}<button class="btn small danger" type="button" id="newShared">تغيير الكود</button></div>
+        <span class="hint">عند تغيير الكود يخرج كل من دخل بالكود القديم، ويدخلون بالكود الجديد.</span>`
+      :`<div class="factions"><button class="btn primary" type="button" id="newShared">إنشاء الكود</button></div>`}
     </div>
     <div class="panel">
-      <h3>إضافة عامل بالإيميل</h3>
+      <h3>إضافة مصمم أو محرر أو مدير (بالإيميل)</h3>
       <form id="invForm" class="invform" novalidate>
         <input id="invName" placeholder="اسم العامل" aria-label="اسم العامل">
         <input id="invEmail" type="email" dir="ltr" placeholder="إيميل العامل (اختياري)" aria-label="إيميل العامل">
-        <select id="invRole" class="rolesel" aria-label="الدور">${roleOptions([...MEMBER_ROLES,"admin"],"viewer")}</select>
+        <select id="invRole" class="rolesel" aria-label="الدور">${roleOptions([...STAFF_ROLES,"admin"],"designer")}</select>
         <label class="apchk"><input type="checkbox" id="invCanApp"> يقبل طلبات الانضمام</label>
         <span class="hint invhint">بدون إيميل: الرابط يعمل مرة واحدة لأي إيميل خلال 48 ساعة. للمحرر والمدير الإيميل إجباري.</span>
         <button class="btn primary" type="submit" id="invBtn">إنشاء رابط الدعوة</button>
@@ -1885,7 +1882,7 @@ function renderSettings(){
             <span class="wsub">${[w.job, w.phone?`<span class="ltr">${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span>
             <span class="wsub">آخر دخول: ${ago(a.last_sign_in_at)} · انضم ${fmtDate(new Date(w.created_at).getTime())}${by?" · قبله "+esc(by.full_name||by.email):""}</span></div>
           <div class="wact">${roleSel(w)}
-            ${w.by_code?`<button class="btn small" type="button" data-newcode="${esc(w.id)}">🔢 كود جديد</button>`:(!w.is_owner || w.id===me.id)?`<button class="btn small" type="button" data-setpw="${esc(w.id)}">🔑 كلمة سر جديدة</button>`:""}
+            ${(!w.is_owner || w.id===me.id)?`<button class="btn small" type="button" data-setpw="${esc(w.id)}">🔑 كلمة سر جديدة</button>`:""}
             ${w.phone?`<a class="btn small wa" href="https://wa.me/${esc(waNum(w.phone))}" target="_blank" rel="noopener">واتساب</a>`:""}</div>
           <div class="pwbox" id="pw-${esc(w.id)}" hidden></div>
         </div>`; }).join("")}
@@ -1893,12 +1890,12 @@ function renderSettings(){
         <p><b>المالك:</b> أول حساب سُجّل. مدير لا يستطيع أحد تغيير دوره أو إيقافه.</p>
         <p><b>المدير:</b> كل شيء، وإدارة العمال.</p>
         <p><b>محرر:</b> يضيف ويعدّل ويحذف، حتى حذف زبون كامل.</p>
-        <p><b>مصمم:</b> يضيف زبائن ومنتجات ويرفع الكليشيهات، لا يحذف ولا يغيّر معلومات زبون موجود.</p>
+        <p><b>مصمم:</b> يرفع الملفات فقط: الكليشيهات وصورة المنتج والملفات الأصلية. لا يضيف زبائن ولا منتجات ولا عمالاً، ولا يحذف شيئاً.</p>
         <p><b>عامل آلات:</b> يرى الكليشي والألوان والمرجع ومكان التخزين والبطاقة التقنية. لا يرى هاتف الزبون ولا عنوانه، ولا يعدّل شيئاً.</p>
         <p><b>سائق:</b> يرى اسم الزبون وهاتفه وعنوانه وزر Google Maps فقط. لا يرى الكليشيهات ولا الملفات، ولا يعدّل شيئاً.</p>
         <p><b>مشاهد:</b> يرى كل شيء ويحمّل الملفات، ولا يعدّل شيئاً.</p>
         <p><b>موقوف:</b> لا يستطيع الدخول.</p>
-        <p><b>🔢 يدخل بالكود:</b> عامل يدخل بكود خاص من 8 أرقام. يكون فقط سائقاً أو عامل آلات أو مشاهداً. لإيقافه اختر «موقوف»، وإذا ضاع كوده اضغط «كود جديد» فيتوقف القديم.</p>
+        <p><b>🔢 العمال بالكود:</b> يدخلون بالكود المشترك، ويشاهدون الزبائن والمنتجات والكليشيهات ويحمّلون الملفات، بلا أي تعديل ولا إعدادات.</p>
         <p><b>يقبل طلبات الانضمام:</b> يرى طلبات العمال الجدد ويقبلهم كمشاهد أو مصمم أو محرر أو يرفضهم. لا يرى قائمة العمال ولا يغيّر أدوارهم.</p>
       </div>
     </div>`:""}
@@ -1914,37 +1911,27 @@ async function setRole(id, role){
   if(error){ toast("تعذر الحفظ"); } else { toast(role==="disabled"?"تم إيقاف الحساب":"تم الحفظ: "+ROLE_NAME[role]); }
   loadWorkers();
 }
-const CODE_ROLES = ["driver","operator","viewer"];
+const STAFF_ROLES = ["designer","editor"];
 function fmtCode(c){ c=String(c||""); return c.slice(0,4)+"-"+c.slice(4); }
-function codeText(x){ return "السلام عليكم "+(x.name||"")+"،\nهذا كود دخولك إلى Emballage To Go Library:\n"+fmtCode(x.code)+"\n\nافتح الرابط، اختر «🔢 بالكود» واكتب الكود:\n"+location.origin+location.pathname+"\n\nالكود خاص بك، لا تعطه لأحد."; }
-function codeButtons(x){ const t=encodeURIComponent(codeText(x)); const n=x.phone?waNum(x.phone):"";
-  return `<a class="btn small wa" href="https://wa.me/${esc(n)}?text=${t}" target="_blank" rel="noopener">إرسال في واتساب</a>
-    <button class="btn small" type="button" data-copy="${esc(fmtCode(x.code))}">نسخ الكود</button>`; }
-main.addEventListener("submit", async e=>{
-  if(e.target.id!=="codeForm") return; e.preventDefault();
-  const name=$("#cwName").value.trim(), phone=$("#cwPhone").value.trim(), role=$("#cwRole").value, btn=$("#cwBtn");
-  if(name.length<2){ $("#cwErr").textContent="اكتب اسم العامل."; $("#cwName").focus(); return; }
-  btn.disabled=true; $("#cwErr").textContent="";
-  try{
-    const { data, error } = await sb.functions.invoke("code-worker", { body: { action:"create", name, phone, role } });
-    if(error||!data||!data.code){ $("#cwErr").textContent="تعذر إنشاء الكود، أعد المحاولة."; return; }
-    lastCode={name, phone, code:data.code}; toast("الكود جاهز"); await loadWorkers(); setTimeout(()=>{ const el=document.querySelector(".codebig"); if(el) el.scrollIntoView({block:"center"}); },50);
-  }catch(err){ $("#cwErr").textContent="تعذر الاتصال، أعد المحاولة."; }
-  finally{ btn.disabled=false; }
-});
+function codeText(code){ return "السلام عليكم،\nكود الدخول إلى Emballage To Go Library:\n"+fmtCode(code)+"\n\nافتح الرابط، اختر «🔢 بالكود» واكتب الكود:\n"+location.origin+location.pathname; }
+function codeButtons(code){ const t=encodeURIComponent(codeText(code));
+  return `<a class="btn small wa" href="https://wa.me/?text=${t}" target="_blank" rel="noopener">إرسال في واتساب</a>
+    <button class="btn small" type="button" data-copy="${esc(fmtCode(code))}">نسخ الكود</button>`; }
+async function loadSharedCode(){
+  try{ const { data } = await sb.functions.invoke("code-worker", { body: { action:"shared_get" } }); sharedCode = data || {code:null}; }
+  catch(e){ sharedCode = {code:null}; }
+  if(location.hash==="#settings") render();
+}
 main.addEventListener("click", async e=>{
   if(location.hash!=="#settings") return;
-  const b=e.target.closest("[data-newcode]"); if(!b) return;
-  const id=b.dataset.newcode, box=$("#pw-"+id), w=(workers||[]).find(x=>x.id===id)||{};
-  if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="اضغط للتأكيد: الكود القديم يتوقف"; return; }
+  const b=e.target.closest("#newShared"); if(!b) return;
+  if(sharedCode&&sharedCode.code && b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="اضغط للتأكيد: الكود القديم يتوقف"; return; }
   b.disabled=true;
   try{
-    const { data, error } = await sb.functions.invoke("code-worker", { body: { action:"new_code", user_id:id } });
-    if(error||!data||!data.code){ toast("تعذر إنشاء كود جديد"); return; }
-    const x={name:w.full_name||"", phone:w.phone||"", code:data.code};
-    box.hidden=false; box.innerHTML=`<div class="codebig">${esc(fmtCode(x.code))}</div><div class="factions">${codeButtons(x)}</div><span class="hint">الكود القديم توقف. أرسل هذا للعامل الآن، لن يظهر مرة أخرى.</span>`;
-    b.textContent="🔢 كود جديد"; b.dataset.armed="";
-  }finally{ b.disabled=false; }
+    const { data, error } = await sb.functions.invoke("code-worker", { body: { action:"shared_new" } });
+    if(error||!data||!data.code){ toast("تعذر إنشاء الكود، أعد المحاولة"); b.disabled=false; return; }
+    sharedCode={code:data.code}; toast("الكود جاهز"); render();
+  }catch(err){ toast("تعذر الاتصال، أعد المحاولة"); b.disabled=false; }
 });
 function waNum(p){ let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0")) d="213"+d.slice(1); return d; }
 function genPw(){ const a="abcdefghjkmnpqrstuvwxyz23456789"; let s=""; crypto.getRandomValues(new Uint8Array(8)).forEach(x=>s+=a[x%a.length]); return s.slice(0,4)+"-"+s.slice(4); }
@@ -2038,12 +2025,12 @@ function phoneActions(p){ return p ? `<span class="phone"><a class="ltr" href="t
 function renderWholesaleList(off){
   const list=wholesalers;
   return `<div class="listwrap"><div class="sechead"><h2>تجار الجملة</h2><p class="status">${wholesalers.length} تاجر</p></div>${off||""}
-    ${canUpload()?`<div><button class="btn addprod" type="button" id="newWh">+ إضافة تاجر جملة</button></div>`:""}
+    ${canEdit()?`<div><button class="btn addprod" type="button" id="newWh">+ إضافة تاجر جملة</button></div>`:""}
     ${list.length?`<div class="results">${list.map(w=>{ const n=whClients(w).length; const mh=mapHref(w);
       return `<div class="rwrap"><a class="rrow" href="#w-${esc(w.id)}"><span class="rname">${esc(w.name)}</span>
         <span class="rsub">${[esc(w.wilaya||""), w.phone?`<span class="ltr">${esc(w.phone)}</span>`:"", n?n+" زبون":""].filter(Boolean).join(" · ")}</span>
         <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="Google Maps">📍</a>`:""}</div>`; }).join("")}</div>`
-      : `<div class="empty">لا يوجد تجار جملة بعد.${canUpload()?" اضغط «+ إضافة تاجر جملة».":""}</div>`}
+      : `<div class="empty">لا يوجد تجار جملة بعد.${canEdit()?" اضغط «+ إضافة تاجر جملة».":""}</div>`}
   </div>`;
 }
 function renderWholesaler(w){
@@ -2198,6 +2185,7 @@ function openProduct(c, p){
   $("#p-board").value = p ? (p.board||"") : "";
   $("#p-notes").value = p ? (p.notes||"") : "";
   $("#pMapField").hidden = !canEdit();
+  ["#p-name","#p-size","#p-board","#p-notes"].forEach(q=>{ $(q).readOnly = !canEdit(); });
   $("#p-map").value = c.map || "";
   draftDesigns = p ? JSON.parse(JSON.stringify(p.designs||[])) : [];
   draftFiles = p ? JSON.parse(JSON.stringify(p.files||[])) : [];

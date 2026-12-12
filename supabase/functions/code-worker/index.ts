@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-// Admin-only: create a worker who signs in with a personal code, or give an existing code worker a new code.
+// Admin-only: read or change the shared code that non-staff workers use to sign in.
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -24,7 +24,6 @@ function newCode() {
   const a = new Uint32Array(1); crypto.getRandomValues(a);
   return String(10000000 + (a[0] % 90000000)); // 8 digits
 }
-const ROLES = ["viewer", "driver", "operator"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -51,30 +50,27 @@ Deno.serve(async (req) => {
     throw new Error("code");
   };
 
-  if (body.action === "create") {
-    const name = String(body.name ?? "").trim();
-    const phone = String(body.phone ?? "").trim();
-    const role = String(body.role ?? "");
-    if (name.length < 2) return json({ error: "name" }, 400);
-    if (!ROLES.includes(role)) return json({ error: "role" }, 400);
-    const email = "w-" + crypto.randomUUID().slice(0, 12) + "@code.emballagetogo.app";
+  // one shared code for everyone who is not admin / editor / designer (read-only "viewer")
+  if (body.action === "shared_get") {
+    const { data } = await admin.from("shared_access").select("code,updated_at,user_id").eq("id", 1).maybeSingle();
+    return json({ ok: true, code: data?.user_id ? data.code : null, updated_at: data?.updated_at ?? null });
+  }
+
+  if (body.action === "shared_new") {
+    const { data: old } = await admin.from("shared_access").select("user_id").eq("id", 1).maybeSingle();
+    // deleting the old shared account signs out every phone that used the old code
+    if (old?.user_id) await admin.auth.admin.deleteUser(old.user_id);
+    const email = "shared-" + crypto.randomUUID().slice(0, 12) + "@code.emballagetogo.app";
     const pw = crypto.randomUUID() + crypto.randomUUID();
     const { data: u, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { by_code: true } });
     if (error || !u?.user) return json({ error: "create_failed" }, 500);
     const { error: pe } = await admin.from("profiles").upsert({
-      id: u.user.id, email, full_name: name, phone, role, by_code: true, job: "",
+      id: u.user.id, email, full_name: "عامل", phone: "", role: "viewer", by_code: true, job: "",
       approved_by: caller.user.id, approved_at: new Date().toISOString(),
     });
     if (pe) { await admin.auth.admin.deleteUser(u.user.id); return json({ error: "profile_failed" }, 500); }
     const code = await issue(u.user.id);
-    return json({ ok: true, id: u.user.id, code });
-  }
-
-  if (body.action === "new_code") {
-    const id = String(body.user_id ?? "");
-    const { data: t } = await admin.from("profiles").select("id,by_code").eq("id", id).maybeSingle();
-    if (!t || !t.by_code) return json({ error: "not_code_worker" }, 400);
-    const code = await issue(id);
+    await admin.from("shared_access").upsert({ id: 1, user_id: u.user.id, code, updated_at: new Date().toISOString() });
     return json({ ok: true, code });
   }
 
