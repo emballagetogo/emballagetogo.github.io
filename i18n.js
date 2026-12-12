@@ -86,6 +86,7 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "لا يوجد تاجر بهذا الاسم. تُضاف التجار من قسم «تجار الجملة».": "Aucun grossiste à ce nom. Les grossistes s'ajoutent dans la section « Grossistes ».",
     "البلدية": "Commune",
     "مباشر": "Direct",
     "غير مباشر": "Indirect",

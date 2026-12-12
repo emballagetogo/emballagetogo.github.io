@@ -504,7 +504,6 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
           <div id="whPicked" class="whpicked" hidden></div>
           <div class="field" id="whSearchField"><input id="f-whq" autocomplete="off" placeholder="ابحث عن تاجر الجملة بالاسم أو الهاتف" aria-label="البحث عن تاجر الجملة">
             <div class="suggestbox" id="whSuggest" hidden></div></div>
-          <button type="button" class="locklinkdark" id="newWhFromClient">+ تاجر جملة جديد</button>
         </div>
       </div>
       <div class="field"><label for="f-type">النشاط</label>
@@ -2180,7 +2179,7 @@ function whSuggest(){
   const box=$("#whSuggest"), raw=$("#f-whq").value, q=norm(raw), dq=raw.replace(/\D/g,"");
   const res=wholesalers.filter(w=>!q || norm(w.name).startsWith(q) || norm(w.name+" "+w.wilaya).split(" ").some(x=>x.startsWith(q)) || (dq.length>=3 && digits(w.phone+w.phone2).includes(dq))).slice(0,30);
   box.innerHTML = res.length ? res.map(w=>`<button type="button" data-wh="${esc(w.id)}"><b>${esc(w.name)}</b>${w.wilaya?`<span>${esc(w.wilaya)}</span>`:""}${w.phone?`<span class="ltr">${esc(w.phone)}</span>`:""}</button>`).join("")
-    : `<div class="hint" style="padding:8px">لا يوجد تاجر بهذا الاسم.</div>`;
+    : `<div class="hint" style="padding:8px">لا يوجد تاجر بهذا الاسم. تُضاف التجار من قسم «تجار الجملة».</div>`;
   box.hidden=false;
 }
 document.querySelectorAll(".seg").forEach(b=>b.addEventListener("click", ()=>setSource(b.dataset.src)));
@@ -2190,7 +2189,6 @@ $("#f-whq").addEventListener("blur", ()=>setTimeout(()=>{ $("#whSuggest").hidden
 $("#whSuggest").addEventListener("mousedown", e=>e.preventDefault());
 $("#whSuggest").addEventListener("click", e=>{ const b=e.target.closest("[data-wh]"); if(!b) return; draftWh=b.dataset.wh; $("#f-whq").value=""; $("#whSuggest").hidden=true; drawWhPicked(); });
 $("#whPicked").addEventListener("click", e=>{ if(e.target.closest("#whChange")){ draftWh=null; drawWhPicked(); $("#f-whq").focus(); } });
-$("#newWhFromClient").addEventListener("click", ()=>openWh(null, w=>{ draftWh=w.id; setSource("wholesale"); }));
 
 /* ---------- product catalog ---------- */
 let catalog = null;
