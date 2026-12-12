@@ -411,9 +411,83 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
 #aCode{font-size:1.6rem;letter-spacing:.25em;text-align:center;font-weight:800}
 .codebig{font-size:2rem;font-weight:800;letter-spacing:.18em;direction:ltr;text-align:center;background:#eef7fd;border:2px dashed var(--brand);border-radius:16px;padding:10px;color:#0f3550}
 .codechip{display:inline-block;background:#fff4d6;color:#7a5200;border-radius:99px;padding:1px 10px;font-size:.78rem;font-weight:700}
+
+/* ===== Theme v2: deep-navy glass, monochrome line icons ===== */
+:root{--navy:#0a2540;--navy2:#0e3a63;--brand:#1a7fc1;--ink:#0d2238;--muted:#5d7187;--line:rgba(13,34,56,.10);--soft:#f3f6fa;--surface:rgba(247,250,253,.97);--r:24px;--shadow:0 24px 48px rgba(3,18,38,.28)}
+body{background:radial-gradient(1100px 620px at 85% -10%,rgba(56,160,230,.55),rgba(56,160,230,0) 60%),radial-gradient(900px 600px at -10% 30%,rgba(40,110,190,.35),rgba(40,110,190,0) 60%),linear-gradient(180deg,#0f4a7c 0%,#0b3158 45%,#081f3a 100%);background-attachment:fixed;background-color:var(--navy)}
+body::before{opacity:.35}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.icirc{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(26,127,193,.10);color:var(--brand);flex:none}
+.icirc .ic{width:21px;height:21px}
+.icirc.sm{width:30px;height:30px}.icirc.sm .ic{width:16px;height:16px}
+.icirc.lg{width:64px;height:64px}.icirc.lg .ic{width:30px;height:30px}
+h3 .ic{color:var(--brand);margin-inline-end:6px}
+.clcard h3{display:flex;align-items:center;gap:8px}.clcard h3 .icirc .ic{margin:0}
+/* hero + logo tile */
+.logowrap{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 40px rgba(2,14,30,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.hero .kicker{opacity:.6;letter-spacing:.32em}
+.search input{background-color:rgba(255,255,255,.97);border-radius:18px;box-shadow:0 18px 40px rgba(2,14,30,.35)}
+.pill{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}
+.pill.on{background:#fff;color:var(--navy)}
+.langbtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
+/* cards / panels: light frosted like the reference */
+.panel,.card{background:var(--surface);border:1px solid rgba(255,255,255,.55);box-shadow:var(--shadow);border-radius:var(--r)}
+.rrow{border-radius:18px;box-shadow:0 12px 28px rgba(2,14,30,.28);background:rgba(250,252,255,.97)}
+.rmap{background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:none;font-size:1rem}
+.rmap .ic{width:22px;height:22px}
+.dialog{background:#f6f9fc;border-radius:28px;box-shadow:0 30px 70px rgba(2,14,30,.45)}
+.overlay{background:rgba(5,20,38,.55)}
+.btn{border-radius:12px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(13,34,56,.06);gap:7px}
+.btn.primary,.lockbtn.primary{background:linear-gradient(135deg,#2a93d6,#0f5f9b);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(15,95,155,.28)}
+.btn .ic{width:17px;height:17px}
+.gobtn{background:linear-gradient(135deg,#1fa36a,#12804f);border-radius:14px;box-shadow:0 10px 22px rgba(18,128,79,.28)}
+.gobtn .ic{width:18px;height:18px}
+.ptab{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+.ptab[aria-current="true"]{background:#fff;color:var(--navy);border-color:#fff}
+.bottombar{background:linear-gradient(180deg,rgba(8,31,58,0),#081f3a 45%)}
+.addnew{border-radius:18px;color:var(--navy);box-shadow:0 18px 40px rgba(2,14,30,.45)}
+.addnew .plus{background:linear-gradient(135deg,#2a93d6,#0f5f9b)}
+.lock{background:radial-gradient(900px 560px at 85% -10%,rgba(56,160,230,.55),rgba(56,160,230,0) 60%),linear-gradient(180deg,#0f4a7c 0%,#0b3158 50%,#081f3a 100%)}
+.lockbtn{border-radius:16px;color:var(--navy);box-shadow:0 18px 40px rgba(2,14,30,.4)}
+.authtabs{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.toast{background:rgba(10,37,64,.96);border-radius:14px;box-shadow:0 12px 30px rgba(2,14,30,.4)}
+/* product page */
+.prodphoto{border-radius:20px;border-color:var(--line)}
+.prodphoto .ptag{display:inline-flex;align-items:center;gap:6px;background:rgba(10,37,64,.78);backdrop-filter:blur(6px)}
+.prodphoto .ptag .ic{width:15px;height:15px;color:#fff;margin:0}
+.nophoto{background:var(--soft)}
+.clbtn{background:#fff;border:1px solid var(--line);box-shadow:0 6px 16px rgba(13,34,56,.06);border-radius:18px}
+.clbtn[aria-expanded="true"]{background:#fff;border-color:rgba(26,127,193,.45)}
+.clbtn .clarr{display:inline-flex;align-items:center;gap:4px;font-size:.9rem}
+.clcard{border-radius:18px;border-color:var(--line)}
+.codechip{display:inline-flex;align-items:center;gap:5px;background:rgba(26,127,193,.10);color:var(--brand)}
+.codechip .ic{width:14px;height:14px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:7px;vertical-align:-2px;border:1px solid rgba(0,0,0,.18)}
+.sw-brown{background:#b07a45}.sw-white{background:#fff}
+.whchip .ic{width:15px;height:15px}
+label.btn .ic,button .ic{pointer-events:none}
+.shelf{background:var(--soft);border:1px solid var(--line);color:var(--ink)}.shelf span{color:var(--muted)}.shelf b{color:var(--navy)}
+.refrow{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2.2-7.1z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+<symbol id="i-design" viewBox="0 0 24 24"><path d="m12 3 8 4.5-8 4.5-8-4.5z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></symbol>
+<symbol id="i-cliche" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8 13h8M8 16.5h5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6m-3-3 3 3 3-3"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h.01M10.5 12h.01M14 12h.01M17.5 12h.01" stroke-width="3"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8M10 20v-5h4v5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+</defs></svg>
 <div class="lock" id="lock" hidden>
   <button type="button" class="langbtn" data-no-tr onclick="setLang(window.LANG==='fr'?'ar':'fr')"></button>
   <div class="lockcard">
@@ -519,7 +593,7 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
       <div class="field"><label for="f-commune">البلدية</label><select id="f-commune" class="locsel" data-no-tr></select></div>
       <div class="field full"><label for="f-address">العنوان</label><input id="f-address"></div>
       <div class="field full"><label for="f-map">موقع الزبون في Google Maps</label>
-        <div class="maprow"><input id="f-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="geoBtn">📍 موقعي الآن</button></div>
+        <div class="maprow"><input id="f-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="geoBtn"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span></button></div>
         <span class="hint">من Google Maps: اضغط على مكان المحل ← مشاركة ← نسخ الرابط. أو إذا كنت عند الزبون الآن، اضغط «موقعي الآن».</span>
       </div>
       <div class="field full"><label for="f-notes">ملاحظات عامة</label><textarea id="f-notes"></textarea></div>
@@ -552,7 +626,7 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
       <div class="field"><label for="wh-commune">البلدية</label><select id="wh-commune" class="locsel" data-no-tr></select></div>
       <div class="field"><label for="wh-address">العنوان</label><input id="wh-address"></div>
       <div class="field full"><label for="wh-map">موقع المحل في Google Maps</label>
-        <div class="maprow"><input id="wh-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="whGeoBtn">📍 موقعي الآن</button></div></div>
+        <div class="maprow"><input id="wh-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="whGeoBtn"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span></button></div></div>
       <div class="field full"><label for="wh-notes">ملاحظات</label><textarea id="wh-notes"></textarea></div>
     </div>
     <p class="err" id="whErr" role="alert"></p>
@@ -575,26 +649,26 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
       <div class="field"><label for="p-size">المقاس</label><input id="p-size" placeholder="يظهر تلقائياً عند اختيار المنتج"><div class="sizechips" id="sizeChips" hidden></div></div>
       <div class="field"><label>نوع الكرتون</label><input id="p-board" type="hidden">
         <div class="segmented boardseg" id="boardSeg" role="radiogroup" aria-label="نوع الكرتون">
-          <button type="button" class="seg" data-board="بني" role="radio"><b>🟫 بني</b></button>
-          <button type="button" class="seg" data-board="أبيض" role="radio"><b>⬜ أبيض</b></button>
+          <button type="button" class="seg" data-board="بني" role="radio"><b><i class="sw sw-brown"></i>بني</b></button>
+          <button type="button" class="seg" data-board="أبيض" role="radio"><b><i class="sw sw-white"></i>أبيض</b></button>
         </div></div>
       <div class="field full" id="pMapField" hidden><label for="p-map">موقع الزبون في Google Maps</label>
-        <div class="maprow"><input id="p-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="pGeoBtn">📍 موقعي الآن</button></div>
+        <div class="maprow"><input id="p-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="pGeoBtn"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span></button></div>
       </div>
       <div class="field full"><label for="p-notes">ملاحظات المنتج</label><input id="p-notes" placeholder="عدد الألوان، وجه أو وجهين، الكمية المعتادة…"></div>
     </div>
     <div class="fsec">
-      <h3>📷 صورة المنتج</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صورة المنتج</h3>
       <p class="hint" style="margin:0">صورة العلبة جاهزة (المنتج النهائي) بصيغة JPG أو PNG. هي أول ما يظهر في صفحة المنتج.</p>
       <div id="photoBox" class="photobox"></div>
-      <div><label class="btn" for="f-photo" id="photoLbl">📷 رفع صورة المنتج</label>
+      <div><label class="btn" for="f-photo" id="photoLbl"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span>رفع صورة المنتج</span></label>
       <input id="f-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden></div>
     </div>
     <div class="fsec">
-      <h3>🎨 التصميم</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg>التصميم</h3>
       <div id="fileList" class="colors"></div>
       <div id="uploadBox" style="display:grid;gap:6px">
-        <div><label class="btn" for="f-files" id="filesLbl">🎨 رفع ملف التصميم (PDF · AI · DXF · EPS · SVG · CDR)</label>
+        <div><label class="btn" for="f-files" id="filesLbl"><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg><span>رفع ملف التصميم (PDF · AI · DXF · EPS · SVG · CDR)</span></label>
         <input id="f-files" type="file" accept=".ai,.pdf,.dxf,.svg,.eps,.cdr" multiple hidden></div>
         <span class="hint" id="uploadHint">ننشئ معاينة تلقائياً من PDF و AI (المحفوظ مع خيار PDF Compatible) و DXF، ونستخرج الألوان. الحد 20 ميغا للملف.</span>
         <span class="busy" id="busy" role="status"></span>
@@ -602,7 +676,7 @@ select.locsel{width:100%}select.locsel:disabled{opacity:.6}
       <div class="suggest" id="suggest" hidden></div>
     </div>
     <div class="fsec">
-      <h3>🖨️ الكليشي</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-cliche"/></svg>الكليشي</h3>
       <p class="hint" style="margin:0">اسم الكليشي ومرجعه ومكان تخزينه في الرفوف.</p>
       <div id="designList" class="colors"></div>
       <div><button type="button" class="btn small primary" id="addCliche">+ إضافة كليشي (الاسم والمرجع ومكان التخزين)</button></div>
@@ -792,7 +866,7 @@ function boxSvg(c){
      ${`
     <circle cx="100" cy="86" r="46" fill="${a}"/>
     <circle cx="100" cy="86" r="34" fill="none" stroke="${k}" stroke-width="4" stroke-dasharray="6 6"/>
-    <text x="100" y="94" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-weight="800" font-size="22" fill="${textOn(a)}">🍕</text>`}
+    <text x="100" y="94" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-weight="800" font-size="30" fill="${textOn(a)}">${esc((c.name||"?").trim().charAt(0))}</text>`}
     <rect x="30" y="144" width="140" height="26" rx="5" fill="${b}"/>
     <text x="100" y="162" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-weight="800" font-size="13" fill="${textOn(b)}">${name.slice(0,22)}</text>
   </svg>`;
@@ -986,7 +1060,7 @@ function renderList(){
       return `<div class="rwrap"><a class="rrow" href="#c-${esc(c.id)}">
         <span class="rname">${highlight(c.name,q)}</span>
         ${sub?`<span class="rsub">${sub}</span>`:""}
-        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="الذهاب إلى ${esc(c.name)} في Google Maps" title="Google Maps">📍</a>`:""}</div>`;
+        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="الذهاب إلى ${esc(c.name)} في Google Maps" title="Google Maps"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></a>`:""}</div>`;
     }).join("") + `</div>`;
   }
   main.innerHTML = html + `</div>`;
@@ -1030,14 +1104,14 @@ function renderDetail(c){
   if(p){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
-        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">📄 تحميل البطاقة التقنية</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"رفع الملفات"}</button>`:""}</div></div>
-      ${p.photo&&p.photo.asset?`<a class="prodphoto" href="${esc(blobUrl(p.photo.asset))}" target="_blank" rel="noopener"><span class="ptag">📷 صورة المنتج</span><img src="${esc(blobUrl(p.photo.asset))}" alt="صورة ${esc(p.name||"المنتج")}"></a>`
-        :`<div class="prodphoto nophoto"><span>📷</span><p>لا توجد صورة لهذا المنتج بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd3">رفع صورة المنتج</button>`:""}</div>`}
-      <div class="clcard"><h3>🖨️ الكليشي${cd&&cd.label?` <small>${esc(cd.label)}</small>`:""}</h3>
+        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>تحميل البطاقة التقنية</span></button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"رفع الملفات"}</button>`:""}</div></div>
+      ${p.photo&&p.photo.asset?`<a class="prodphoto" href="${esc(blobUrl(p.photo.asset))}" target="_blank" rel="noopener"><span class="ptag"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صورة المنتج</span><img src="${esc(blobUrl(p.photo.asset))}" alt="صورة ${esc(p.name||"المنتج")}"></a>`
+        :`<div class="prodphoto nophoto"><span class="icirc"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><p>لا توجد صورة لهذا المنتج بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd3">رفع صورة المنتج</button>`:""}</div>`}
+      <div class="clcard"><h3><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-cliche"/></svg></span>الكليشي${cd&&cd.label?` <small>${esc(cd.label)}</small>`:""}</h3>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div></div>
       <button type="button" class="clbtn" data-cltoggle="1" aria-expanded="${clOpen}">
-        <span class="clic">🎨</span><span class="clt"><b>التصميم</b><small>${(p.files||[]).length?"الملفات: "+p.files.length:(designs.some(hasImg)?"معاينة فقط":"لم يُرفع بعد")}</small></span>
-        <span class="clarr">${clOpen?"إخفاء ▴":"عرض ▾"}</span></button>
+        <span class="icirc"><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg></span><span class="clt"><b>التصميم</b><small>${(p.files||[]).length?"الملفات: "+p.files.length:(designs.some(hasImg)?"معاينة فقط":"لم يُرفع بعد")}</small></span>
+        <span class="clarr">${clOpen?"إخفاء":"عرض"}${clOpen?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</span></button>
       ${clOpen?`<div class="clbody">
       ${d ? `${hasImg(d)?`<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="تصميم ${esc(p.name)}"></a>`:`<div class="cliche big empty-cl"><p>لا توجد معاينة لهذا التصميم بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الصورة</button>`:""}</div>`}
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
@@ -1060,8 +1134,8 @@ function renderDetail(c){
       <div class="idtext">
         <h2>${esc(c.name)}</h2>
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
-        ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
-        ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
+        ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
+        ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg>الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>أضف موقع الزبون</button>`:"")}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
           ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
@@ -1197,7 +1271,7 @@ async function techSheet(c, p, shown){
     y+=34; cols3.forEach(([o,h])=>T(h,o,y,F(700,21),"#5a7a91"));
     ds.slice(0,6).forEach((k,i)=>{ x.strokeStyle="#e3edf4"; x.lineWidth=2; x.beginPath(); x.moveTo(M,y+14); x.lineTo(W-M,y+14); x.stroke(); y+=44;
       const main=i===idx; const fnt=F(main?800:600,24), col=main?"#0f3550":"#335a74";
-      T(wrapText(x,(k.label||L("كليشي ","Cliché ")+(i+1))+(main&&ds.length>1?L(" ★"," ★"):""),440)[0],0,y,fnt,col);
+      T(wrapText(x,(k.label||L("كليشي ","Cliché ")+(i+1))+(main&&ds.length>1?L(" (المعتمد)"," (principal)"):""),440)[0],0,y,fnt,col);
       T(k.ref||"—",470,y,fnt,col); T(wrapText(x,k.place||"—",340)[0],760,y,fnt,col); });
     if(ds.length>6){ y+=36; T("+ "+(ds.length-6),0,y,F(600,22),"#5a7a91"); }
   } else { y+=40; T(L("لا يوجد كليشي مسجل","Aucun cliché enregistré"),0,y,F(600,24),"#5a7a91"); }
@@ -1385,7 +1459,7 @@ function drawColors(){
     <input type="color" value="${validHex(x.hex)?x.hex:"#000000"}" data-ci="${i}" data-k="hex" aria-label="اللون ${i+1}">
     <input type="text" value="${esc(x.name||"")}" placeholder="اسم اللون (أحمر الشعار…)" data-ci="${i}" data-k="name" aria-label="اسم اللون ${i+1}">
     <input type="text" value="${esc(x.ref||"")}" placeholder="Pantone 186 C" class="ltr" data-ci="${i}" data-k="ref" aria-label="مرجع اللون ${i+1}">
-    <button type="button" class="btn small" data-rmc="${i}" aria-label="حذف اللون">✕</button>
+    <button type="button" class="btn small" data-rmc="${i}" aria-label="حذف اللون"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>`).join("") || `<p class="hint" style="margin:0">لا توجد ألوان بعد.</p>`;
 }
 function drawDesigns(){
@@ -1396,7 +1470,7 @@ function drawDesigns(){
       <input type="text" dir="auto" value="${esc(x.ref||"")}" placeholder="مرجع الكليشي (مثلاً CL-0245)" data-di="${i}" data-k="ref" aria-label="مرجع الكليشي ${i+1}">
       <input type="text" value="${esc(x.place||"")}" placeholder="مكان التخزين: رف B – صندوق 3" data-di="${i}" data-k="place" aria-label="مكان تخزين الكليشي ${i+1}">
     </div>
-    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(x.asset)))?`<button type="button" class="btn small" data-rmd="${i}" aria-label="إزالة الكليشي">✕</button>`:"<span></span>"}
+    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(x.asset)))?`<button type="button" class="btn small" data-rmd="${i}" aria-label="إزالة الكليشي"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`:"<span></span>"}
   </div>`).join("") || `<p class="hint" style="margin:0">لا توجد كليشيهات بعد. اضغط «+ إضافة كليشي» لتكتب اسمه ومرجعه ومكان تخزينه.</p>`;
 }
 function drawFiles(){
@@ -1404,7 +1478,7 @@ function drawFiles(){
     <span class="badge ${esc(e)}">${esc(e.toUpperCase()||"?")}</span>
     <div class="fn">${esc(f.name)}<div class="fs">${fmtSize(f.size)}</div></div>
     <input type="text" value="${esc(f.label||"")}" placeholder="${esc(KIND_HINT[e]||"وصف الملف")}" data-fi="${i}" aria-label="وصف ${esc(f.name)}">
-    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(f.asset)))?`<button type="button" class="btn small" data-rmf="${i}" aria-label="إزالة الملف">✕</button>`:"<span></span>"}</div>`; }).join("") || `<p class="hint" style="margin:0">لا توجد ملفات بعد.</p>`;
+    ${(canDelete()||!(window.__origAssets&&window.__origAssets.has(f.asset)))?`<button type="button" class="btn small" data-rmf="${i}" aria-label="إزالة الملف"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`:"<span></span>"}</div>`; }).join("") || `<p class="hint" style="margin:0">لا توجد ملفات بعد.</p>`;
 }
 function drawLogo(){
   $("#logoBox").innerHTML = draftLogo ? `<div class="checker"><img src="${esc(draftLogo._preview||blobUrl(draftLogo.asset))}" alt="الشعار"></div>
@@ -1416,7 +1490,7 @@ function drawPhoto(){
   const own = draftPhoto && draftPhoto.asset && draftPhoto.asset!==window.__origPhoto;
   $("#photoBox").innerHTML = draftPhoto ? `<div class="ph"><img src="${esc(draftPhoto._preview||blobUrl(draftPhoto.asset))}" alt="صورة المنتج">
     ${(canDelete()||own)?`<button type="button" class="btn small" id="rmPhoto">إزالة الصورة</button>`:""}</div>` : `<p class="hint" style="margin:0">لا توجد صورة للمنتج بعد.</p>`;
-  $("#photoLbl").textContent = draftPhoto ? "📷 تغيير صورة المنتج" : "📷 رفع صورة المنتج";
+  $("#photoLbl").innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span>' + (draftPhoto ? "تغيير صورة المنتج" : "رفع صورة المنتج") + "</span>";
   if(draftPhoto && !canDelete() && !own) $("#photoLbl").hidden = true; else $("#photoLbl").hidden = !assets;
 }
 $("#photoBox").addEventListener("click", e=>{ if(e.target.id==="rmPhoto"){ draftPhoto=null; drawPhoto(); } });
@@ -1698,8 +1772,8 @@ $("#geoBtn").addEventListener("click", ()=>{
   const b=$("#geoBtn"); b.disabled=true; b.textContent="جارٍ التحديد…";
   navigator.geolocation.getCurrentPosition(p=>{
     $("#f-map").value = "https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
-    b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تم تحديد الموقع");
-  }, ()=>{ b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
+    b.disabled=false; b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span>'; toast("تم تحديد الموقع");
+  }, ()=>{ b.disabled=false; b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span>'; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
 });
 
 /* ---------- accounts: sign-up, login, profile, approval ---------- */
@@ -1752,7 +1826,7 @@ async function routeAccount(){
   if(ROLE==="disabled"){ message("هذا الحساب موقوف. تواصل مع المدير."); return; }
   showLock(false);
   $("#adminRow").hidden=false;
-  $("#whoami").textContent = me.by_code ? "🔢 دخول بالكود · مشاهدة فقط" : (me.full_name||me.email) + " · " + (me.is_owner ? "المالك" : (ROLE_NAME[ROLE]||ROLE));
+  $("#whoami").textContent = me.by_code ? "دخول بالكود · مشاهدة فقط" : (me.full_name||me.email) + " · " + (me.is_owner ? "المالك" : (ROLE_NAME[ROLE]||ROLE));
   $("#settingsBtn").hidden = !canApprove(); $("#setSep").hidden = !canApprove();
   $("#changePw").hidden = !!me.by_code; if($("#changePw").nextElementSibling) $("#changePw").nextElementSibling.hidden = !!me.by_code;
   $("#settingsBtn").textContent = isAdmin() ? "الإعدادات" : "طلبات الانضمام";
@@ -1913,10 +1987,10 @@ function renderSettings(){
         <input id="catBoard" placeholder="نوع الكرتون" aria-label="نوع الكرتون" style="grid-column:1/-1">
         <button class="btn primary" type="submit">+ إضافة إلى الكتالوج</button>
       </form>
-      <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}">✕</button></span>`).join("")}</div>
+      <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>`).join("")}</div>
     </div>
     <div class="panel">
-      <h3>🔢 كود الدخول للعمال</h3>
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>كود الدخول للعمال</h3>
       <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به دون إيميل أو كلمة سر، ويشاهدون الزبائن فقط دون أي تعديل.</p>
       ${sharedCode===null?`<p class="hint">جارٍ التحميل…</p>`:sharedCode&&sharedCode.code?`<div class="codebig">${esc(fmtCode(sharedCode.code))}</div>
         <div class="factions">${codeButtons(sharedCode.code)}<button class="btn small danger" type="button" id="newShared">تغيير الكود</button></div>
@@ -1941,11 +2015,11 @@ function renderSettings(){
       <h3>العمال (${rest.length})</h3>
       ${rest.map(w=>{ const a=activity[w.id]||{}; const by=w.approved_by?workers.find(x=>x.id===w.approved_by):null;
         return `<div class="wrow wfull">
-          <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b>${w.by_code?`<span><span class="codechip">🔢 يدخل بالكود</span></span>`:`<span class="ltr">${esc(w.email)}</span>`}
+          <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b>${w.by_code?`<span><span class="codechip"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>يدخل بالكود</span></span>`:`<span class="ltr">${esc(w.email)}</span>`}
             <span class="wsub">${[w.job, w.phone?`<span class="ltr">${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span>
             <span class="wsub">آخر دخول: ${ago(a.last_sign_in_at)} · انضم ${fmtDate(new Date(w.created_at).getTime())}${by?" · قبله "+esc(by.full_name||by.email):""}</span></div>
           <div class="wact">${roleSel(w)}
-            ${(!w.is_owner || w.id===me.id)?`<button class="btn small" type="button" data-setpw="${esc(w.id)}">🔑 كلمة سر جديدة</button>`:""}
+            ${(!w.is_owner || w.id===me.id)?`<button class="btn small" type="button" data-setpw="${esc(w.id)}"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>كلمة سر جديدة</button>`:""}
             ${w.phone?`<a class="btn small wa" href="https://wa.me/${esc(waNum(w.phone))}" target="_blank" rel="noopener">واتساب</a>`:""}</div>
           <div class="pwbox" id="pw-${esc(w.id)}" hidden></div>
         </div>`; }).join("")}
@@ -1958,7 +2032,7 @@ function renderSettings(){
         <p><b>سائق:</b> يرى اسم الزبون وهاتفه وعنوانه وزر Google Maps فقط. لا يرى الكليشيهات ولا الملفات، ولا يعدّل شيئاً.</p>
         <p><b>مشاهد:</b> يرى كل شيء ويحمّل الملفات، ولا يعدّل شيئاً.</p>
         <p><b>موقوف:</b> لا يستطيع الدخول.</p>
-        <p><b>🔢 العمال بالكود:</b> يدخلون بالكود المشترك، ويشاهدون الزبائن والمنتجات والكليشيهات ويحمّلون الملفات، دون أي تعديل ولا إعدادات.</p>
+        <p><b>العمال بالكود:</b> يدخلون بالكود المشترك، ويشاهدون الزبائن والمنتجات والكليشيهات ويحمّلون الملفات، دون أي تعديل ولا إعدادات.</p>
         <p><b>يقبل طلبات الانضمام:</b> يرى طلبات العمال الجدد ويقبلهم كمشاهد أو مصمم أو محرر أو يرفضهم. لا يرى قائمة العمال ولا يغيّر أدوارهم.</p>
       </div>
     </div>`:""}
@@ -1976,7 +2050,7 @@ async function setRole(id, role){
 }
 const STAFF_ROLES = ["designer","editor"];
 function fmtCode(c){ c=String(c||""); return c.slice(0,4)+"-"+c.slice(4); }
-function codeText(code){ return "السلام عليكم،\nكود الدخول إلى Emballage To Go Library:\n"+fmtCode(code)+"\n\nافتح الرابط، اختر «🔢 بالكود» واكتب الكود:\n"+location.origin+location.pathname; }
+function codeText(code){ return "السلام عليكم،\nكود الدخول إلى Emballage To Go Library:\n"+fmtCode(code)+"\n\nافتح الرابط، اكتب الكود في الخانة:\n"+location.origin+location.pathname; }
 function codeButtons(code){ const t=encodeURIComponent(codeText(code));
   return `<a class="btn small wa" href="https://wa.me/?text=${t}" target="_blank" rel="noopener">إرسال في واتساب</a>
     <button class="btn small" type="button" data-copy="${esc(fmtCode(code))}">نسخ الكود</button>`; }
@@ -2092,7 +2166,7 @@ function renderWholesaleList(off){
     ${list.length?`<div class="results">${list.map(w=>{ const n=whClients(w).length; const mh=mapHref(w);
       return `<div class="rwrap"><a class="rrow" href="#w-${esc(w.id)}"><span class="rname">${esc(w.name)}</span>
         <span class="rsub">${[esc(w.wilaya||""), w.phone?`<span class="ltr">${esc(w.phone)}</span>`:"", n?n+" زبون":""].filter(Boolean).join(" · ")}</span>
-        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="Google Maps">📍</a>`:""}</div>`; }).join("")}</div>`
+        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="Google Maps"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></a>`:""}</div>`; }).join("")}</div>`
       : `<div class="empty">لا يوجد تجار جملة بعد.${canEdit()?" اضغط «+ إضافة تاجر جملة».":""}</div>`}
   </div>`;
 }
@@ -2102,11 +2176,11 @@ function renderWholesaler(w){
   main.innerHTML = `<section class="detail">
     <div><a href="#" class="back" data-backwh="1">→ تجار الجملة</a></div>
     <div class="panel idcard">
-      <div class="idlogo nologo"><span style="font-size:2rem">🏬</span></div>
+      <div class="idlogo nologo"><span class="icirc lg"><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg></span></div>
       <div class="idtext">
         <h2>${esc(w.name)}</h2>
         <p class="idsub">تاجر جملة${w.wilaya?" · "+esc(w.wilaya):""}</p>
-        ${mh?`<a class="gobtn" href="${esc(mh)}" target="_blank" rel="noopener">🧭 الذهاب إلى التاجر</a>`:""}
+        ${mh?`<a class="gobtn" href="${esc(mh)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg>الذهاب إلى التاجر</a>`:""}
         <div class="factions">${canEdit()?`<button class="btn small" type="button" id="editWh">تعديل التاجر</button>`:""}</div>
       </div>
     </div>
@@ -2183,7 +2257,7 @@ function setSource(src){
 function drawWhPicked(){
   const w = draftWh ? wholesalers.find(x=>x.id===draftWh) : null;
   $("#whPicked").hidden = !w; $("#whSearchField").hidden = !!w;
-  $("#whPicked").innerHTML = w ? `<div><b>${esc(w.name)}</b><span>${[esc(w.wilaya||""), w.phone?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span></div><button type="button" class="btn small" id="whChange">تغيير</button>` : "";
+  $("#whPicked").innerHTML = w ? `<div><b>${esc(w.name)}</b><span>${[esc(w.wilaya||""), w.phone?`<span class="ltr"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span></div><button type="button" class="btn small" id="whChange">تغيير</button>` : "";
 }
 function whSuggest(){
   const box=$("#whSuggest"), raw=$("#f-whq").value, q=norm(raw), dq=raw.replace(/\D/g,"");
@@ -2303,8 +2377,8 @@ $("#addCliche").addEventListener("click", ()=>{
 $("#pGeoBtn").addEventListener("click", ()=>{
   if(!navigator.geolocation){ toast("الهاتف لا يدعم تحديد الموقع"); return; }
   const b=$("#pGeoBtn"); b.disabled=true; b.textContent="جارٍ التحديد…";
-  navigator.geolocation.getCurrentPosition(p=>{ $("#p-map").value="https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6); b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تم تحديد الموقع"); },
-    ()=>{ b.disabled=false; b.textContent="📍 موقعي الآن"; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
+  navigator.geolocation.getCurrentPosition(p=>{ $("#p-map").value="https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6); b.disabled=false; b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span>'; toast("تم تحديد الموقع"); },
+    ()=>{ b.disabled=false; b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>موقعي الآن</span>'; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
 });
 function closeProduct(){ $("#prodOv").classList.remove("open"); prodCtx=null; }
 $("#prodCancel").addEventListener("click", closeProduct);
