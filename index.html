@@ -329,6 +329,8 @@ body:not(.home) .adminrow{display:none}
 .rwrap{display:flex;gap:8px;align-items:stretch}
 .rwrap .rrow{flex:1;min-width:0}
 .rmap{flex:none;width:58px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:16px;text-decoration:none;font-size:1.5rem;box-shadow:0 6px 18px rgba(0,40,80,.18)}
+.apchk{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);font-weight:700}
+.apchk input{width:18px;height:18px;accent-color:var(--brand)}
 </style>
 </head>
 <body>
@@ -1472,6 +1474,7 @@ function canEdit(){ return ROLE==="admin"||ROLE==="editor"; }
 function canUpload(){ return ROLE==="admin"||ROLE==="editor"||ROLE==="designer"; }
 function canDelete(){ return ROLE==="admin"||ROLE==="editor"; }
 function isAdmin(){ return ROLE==="admin"; }
+function canApprove(){ return isAdmin() || !!(me && me.can_approve && ["viewer","designer","editor"].includes(ROLE)); }
 function pane(id){ ["authForm","profForm","pwForm","msgPane"].forEach(p=>$("#"+p).hidden = p!==id); }
 function showLock(on){ $("#lock").hidden=!on; document.body.classList.toggle("locked", on); }
 function setAuthMode(m){
@@ -1502,7 +1505,8 @@ async function routeAccount(){
   showLock(false);
   $("#adminRow").hidden=false;
   $("#whoami").textContent = (me.full_name||me.email) + " · " + (ROLE_NAME[ROLE]||ROLE);
-  $("#settingsBtn").hidden = !isAdmin(); $("#setSep").hidden = !isAdmin();
+  $("#settingsBtn").hidden = !canApprove(); $("#setSep").hidden = !canApprove();
+  $("#settingsBtn").textContent = isAdmin() ? "الإعدادات" : "طلبات الانضمام";
   markAuthed(); render();
 }
 (async function initAccount(){
@@ -1576,11 +1580,12 @@ async function loadWorkers(){
   workers = error ? [] : data; render();
 }
 function renderSettings(){
-  if(!isAdmin()){ location.hash=""; return; }
+  if(!canApprove()){ location.hash=""; return; }
   if(workers===null){ main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWorkers(); return; }
-  const pend = workers.filter(w=>w.role==="pending"), rest = workers.filter(w=>w.role!=="pending");
+  const pend = workers.filter(w=>w.role==="pending"), rest = isAdmin() ? workers.filter(w=>w.role!=="pending") : [];
   const roleSel = w => w.id===me.id ? `<span class="rolechip r-admin">المدير</span>` :
-    `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${["viewer","designer","editor","admin","disabled"].map(r=>`<option value="${r}"${w.role===r?" selected":""}>${ROLE_NAME[r]}</option>`).join("")}</select>`;
+    `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${["viewer","designer","editor","admin","disabled"].map(r=>`<option value="${r}"${w.role===r?" selected":""}>${ROLE_NAME[r]}</option>`).join("")}</select>
+     ${["viewer","designer","editor"].includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
   const card = (w, actions) => `<div class="wrow">
       <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(w.email)}</span>
       <span class="wsub">${[w.job, w.phone].filter(Boolean).map(esc).join(" · ")}</span></div>
@@ -1595,7 +1600,7 @@ function renderSettings(){
         <button class="btn small danger" type="button" data-reject="${esc(w.id)}">رفض</button>`)).join("")
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
     </div>
-    <div class="panel">
+    ${isAdmin()?`<div class="panel">
       <h3>العمال (${rest.length})</h3>
       ${rest.map(w=>card(w, roleSel(w))).join("")}
       <div class="roles-help">
@@ -1604,8 +1609,9 @@ function renderSettings(){
         <p><b>مصمم:</b> يضيف زبائن ومنتجات ويرفع الكليشيهات، لا يحذف ولا يغيّر معلومات زبون موجود.</p>
         <p><b>مشاهد:</b> يرى فقط ويحمّل الملفات.</p>
         <p><b>موقوف:</b> لا يستطيع الدخول.</p>
+        <p><b>يقبل طلبات الانضمام:</b> يرى طلبات العمال الجدد ويقبلهم كمشاهد أو مصمم أو محرر أو يرفضهم. لا يرى قائمة العمال ولا يغيّر أدوارهم.</p>
       </div>
-    </div>
+    </div>`:""}
     <div class="panel">
       <h3>رابط التسجيل للعمال</h3>
       <p class="hint" style="margin:0">أرسل لهم رابط التطبيق، يختارون «حساب جديد»، ثم تقبلهم من هنا.</p>
@@ -1624,9 +1630,14 @@ main.addEventListener("click", e=>{
   const rj=e.target.closest("[data-reject]"); if(rj){ setRole(rj.dataset.reject, "disabled"); return; }
   if(e.target.closest("#refreshW")) loadWorkers();
 });
-main.addEventListener("change", e=>{
-  const t=e.target; if(location.hash!=="#settings" || !t.dataset.wid) return;
-  setRole(t.dataset.wid, t.value);
+main.addEventListener("change", async e=>{
+  const t=e.target; if(location.hash!=="#settings") return;
+  if(t.dataset.wid){ setRole(t.dataset.wid, t.value); return; }
+  if(t.dataset.canapp){
+    const { error } = await sb.from("profiles").update({ can_approve: t.checked }).eq("id", t.dataset.canapp);
+    toast(error ? "تعذر الحفظ" : (t.checked ? "أصبح يقبل طلبات الانضمام" : "أُلغيت صلاحية قبول الطلبات"));
+    loadWorkers();
+  }
 });
 
 /* ---------- product dialog ---------- */
