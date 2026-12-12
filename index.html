@@ -386,6 +386,13 @@ body.compact .hero .langbtn{display:none}
 @media (max-width:760px){.whchip,.directchip{justify-self:center}}
 .wcl{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink)}
 .wcl span{color:var(--muted);font-size:.85rem}
+.photobox{display:grid;gap:8px}
+.photobox .ph{display:flex;align-items:center;gap:12px}
+.photobox img{width:110px;height:110px;object-fit:cover;border-radius:14px;border:1px solid #d6e6f1;background:#fff}
+.prodphoto{position:relative;display:block;margin:4px 0 14px;border-radius:18px;overflow:hidden;background:#fff;border:1px solid #d6e6f1}
+.prodphoto img{display:block;width:100%;max-height:300px;object-fit:contain;background:#fff}
+.prodphoto .ptag,.cltag{position:absolute;top:10px;inset-inline-start:10px;background:rgba(15,53,80,.82);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px}
+h3.clh{margin:6px 0 8px}
 </style>
 </head>
 <body>
@@ -551,10 +558,17 @@ body.compact .hero .langbtn{display:none}
       <div class="field full"><label for="p-notes">ملاحظات المنتج</label><input id="p-notes" placeholder="عدد الألوان، وجه أو وجهين، الكمية المعتادة…"></div>
     </div>
     <div class="fsec">
-      <h3>ملفات الكليشي</h3>
+      <h3>📷 صورة المنتج</h3>
+      <p class="hint" style="margin:0">صورة العلبة جاهزة (المنتج النهائي) — تظهر كصورة للمنتج، وليست الكليشي.</p>
+      <div id="photoBox" class="photobox"></div>
+      <div><label class="btn" for="f-photo" id="photoLbl">📷 رفع صورة المنتج</label>
+      <input id="f-photo" type="file" accept="image/*" hidden></div>
+    </div>
+    <div class="fsec">
+      <h3>🖨️ الكليشي</h3>
       <div id="fileList" class="colors"></div>
       <div id="uploadBox" style="display:grid;gap:6px">
-        <div><label class="btn" for="f-files" id="filesLbl">رفع ملفات الكليشي (AI · PDF · DXF · صور)</label>
+        <div><label class="btn" for="f-files" id="filesLbl">🖨️ رفع الكليشي (AI · PDF · DXF · صورة)</label>
         <input id="f-files" type="file" accept=".ai,.pdf,.dxf,.svg,.png,.jpg,.jpeg,.webp,.eps,.cdr" multiple hidden></div>
         <span class="hint" id="uploadHint">ننشئ معاينة تلقائياً من PDF و AI (المحفوظ مع خيار PDF Compatible) و DXF، ونستخرج الألوان. الحد 20 ميغا للملف.</span>
         <span class="busy" id="busy" role="status"></span>
@@ -705,7 +719,7 @@ let clients = [];
 let state = "loading"; // loading | ready | offline | nodb
 let loadTimer = null;
 let editing = null; // {id, data}
-let draftColors = [], draftDesigns = [], draftFiles = [], draftLogo = null, suggestions = [];
+let draftColors = [], draftDesigns = [], draftFiles = [], draftLogo = null, draftPhoto = null, suggestions = [];
 let downloads = null;
 const PDF_JS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 const PDF_WK = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -971,7 +985,7 @@ function renderDetail(c){
   const cd = designs[cur];
   const tabs = prods.map(x=>{ const xd=(x.designs||[])[curIndex(x)];
     return `<button type="button" class="ptab" data-prod="${esc(x.id)}" aria-current="${p&&x.id===p.id}">
-      <span class="pimg">${hasImg(xd)?`<img src="${esc(imgSrc(xd))}" alt="">`:""}</span>
+      <span class="pimg">${x.photo&&x.photo.asset?`<img src="${esc(blobUrl(x.photo.asset))}" alt="">`:hasImg(xd)?`<img src="${esc(imgSrc(xd))}" alt="">`:""}</span>
       <span class="ptxt"><b>${esc(x.name||"منتج")}</b>${x.size?`<small>${esc(x.size)}</small>`:""}</span></button>`; }).join("");
 
   let prodPanel = "";
@@ -979,6 +993,8 @@ function renderDetail(c){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
         <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">📄 تحميل البطاقة التقنية</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
+      ${p.photo&&p.photo.asset?`<a class="prodphoto" href="${esc(blobUrl(p.photo.asset))}" target="_blank" rel="noopener"><span class="ptag">📷 صورة المنتج</span><img src="${esc(blobUrl(p.photo.asset))}" alt="صورة ${esc(p.name||"المنتج")}"></a>`:""}
+      <h3 class="clh">🖨️ الكليشي</h3>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div>
       ${d ? `${hasImg(d)?`<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="كليشي ${esc(p.name)}"></a>`:`<div class="cliche big empty-cl"><p>لا توجد صورة لهذا الكليشي بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الصورة</button>`:""}</div>`}
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
@@ -1121,8 +1137,14 @@ async function techSheet(c, p, shown){
   // cliché image
   y+=30; const boxH=560; x.fillStyle="#f2f9fe"; x.fillRect(M,y,W-2*M,boxH);
   const im=await loadImg(d?imgSrc(d):null);
-  if(im){ const s=Math.min((W-2*M-40)/im.width,(boxH-40)/im.height); const iw=im.width*s, ih=im.height*s; x.drawImage(im,(W-iw)/2,y+(boxH-ih)/2,iw,ih); }
-  else { x.fillStyle="#5a7a91"; x.font=F(600,30); x.textAlign="center"; x.fillText(L("لا توجد صورة كليشي","Pas d'image du cliché"),W/2,y+boxH/2); x.textAlign=FR?"left":"right"; }
+  const ph=await loadImg(p.photo&&p.photo.asset?blobUrl(p.photo.asset):null);
+  const fit=(img,bx,bw,cap)=>{ const top=cap?50:20; if(img){ const s=Math.min((bw-40)/img.width,(boxH-top-20)/img.height); const iw=img.width*s, ih=img.height*s; x.drawImage(img,bx+(bw-iw)/2,y+top+(boxH-top-20-ih)/2,iw,ih); }
+    else { x.fillStyle="#5a7a91"; x.font=F(600,28); x.textAlign="center"; x.fillText(L("لا توجد صورة كليشي","Pas d'image du cliché"),bx+bw/2,y+boxH/2); }
+    if(cap){ x.fillStyle="#0f3550"; x.font=F(800,24); x.textAlign="center"; x.fillText(cap,bx+bw/2,y+36); } x.textAlign=FR?"left":"right"; };
+  if(ph){ const hw=(W-2*M-20)/2; x.fillStyle="#fff"; x.fillRect(M+hw,y,20,boxH);
+    const [first,second]=FR?[M,M+hw+20]:[M+hw+20,M];
+    fit(ph,first,hw,L("صورة المنتج","Photo du produit")); fit(im,second,hw,L("الكليشي","Cliché")); }
+  else fit(im,M,W-2*M,null);
   y+=boxH+48;
   // clichés table
   T(L("الكليشيهات","Clichés")+(ds.length?` (${ds.length})`:""),0,y,F(800,30),"#0f3550"); y+=14;
@@ -1326,6 +1348,29 @@ function drawLogo(){
 }
 $("#fileList").addEventListener("input", e=>{ const i=e.target.dataset.fi; if(i!=null) draftFiles[+i].label=e.target.value; });
 $("#fileList").addEventListener("click", e=>{ const r=e.target.closest("[data-rmf]"); if(r){ draftFiles.splice(+r.dataset.rmf,1); drawFiles(); } });
+function drawPhoto(){
+  const own = draftPhoto && draftPhoto.asset && draftPhoto.asset!==window.__origPhoto;
+  $("#photoBox").innerHTML = draftPhoto ? `<div class="ph"><img src="${esc(draftPhoto._preview||blobUrl(draftPhoto.asset))}" alt="صورة المنتج">
+    ${(canDelete()||own)?`<button type="button" class="btn small" id="rmPhoto">إزالة الصورة</button>`:""}</div>` : `<p class="hint" style="margin:0">لا توجد صورة للمنتج بعد.</p>`;
+  $("#photoLbl").textContent = draftPhoto ? "📷 تغيير صورة المنتج" : "📷 رفع صورة المنتج";
+  if(draftPhoto && !canDelete() && !own) $("#photoLbl").hidden = true; else $("#photoLbl").hidden = !assets;
+}
+$("#photoBox").addEventListener("click", e=>{ if(e.target.id==="rmPhoto"){ draftPhoto=null; drawPhoto(); } });
+function shrinkImage(f, max){ return new Promise(res=>{ const u=URL.createObjectURL(f); const im=new Image();
+  im.onload=()=>{ const s=Math.min(1, max/Math.max(im.width,im.height)); if(s===1 && f.size<1.5e6){ URL.revokeObjectURL(u); return res(f); }
+    const cv=document.createElement("canvas"); cv.width=Math.round(im.width*s); cv.height=Math.round(im.height*s);
+    const x=cv.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,cv.width,cv.height); x.drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u);
+    cv.toBlob(b=>res(b||f),"image/jpeg",0.86); };
+  im.onerror=()=>{ URL.revokeObjectURL(u); res(f); }; im.src=u; }); }
+$("#f-photo").addEventListener("change", async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f||!assets) return;
+  if(!/^image\//.test(f.type)){ toast("اختر صورة (JPG أو PNG)"); return; }
+  const btn=$("#prodSave"); btn.disabled=true; $("#busy").textContent="جارٍ رفع صورة المنتج…";
+  try{ const b=await shrinkImage(f,1600); const r=await assets.upload(b);
+    draftPhoto={asset:r.id, name:(f.name||"photo").replace(/\.[^.]+$/,"")+".jpg", _preview:URL.createObjectURL(b)}; drawPhoto(); $("#busy").textContent=""; }
+  catch(err){ $("#busy").textContent=""; toast("تعذر رفع الصورة، أعد المحاولة"); }
+  finally{ btn.disabled=false; }
+});
 $("#logoBox").addEventListener("click", e=>{ if(e.target.id==="rmLogo"){ draftLogo=null; $("#logoWarn").textContent=""; drawLogo(); } });
 
 /* pdf.js loaded only when a PDF/AI is uploaded */
@@ -2084,12 +2129,14 @@ function openProduct(c, p){
   draftDesigns = p ? JSON.parse(JSON.stringify(p.designs||[])) : [];
   draftFiles = p ? JSON.parse(JSON.stringify(p.files||[])) : [];
   draftColors = p ? JSON.parse(JSON.stringify(p.colors||[])) : [];
+  draftPhoto = p && p.photo ? JSON.parse(JSON.stringify(p.photo)) : null; window.__origPhoto = draftPhoto && draftPhoto.asset;
+  $("#photoLbl").hidden = !assets;
   suggestions=[]; prodDelArmed=false;
   window.__origAssets = new Set([...(p&&p.designs||[]), ...(p&&p.files||[])].map(x=>x.asset).filter(Boolean));
   $("#prodDel").hidden = !p || !canDelete(); $("#prodDel").textContent="حذف المنتج";
   $("#prodErr").textContent=""; $("#busy").textContent="";
   if(!assets){ $("#uploadHint").textContent = "رفع الملفات متاح لمن لديه صلاحية «محرر» على المكتبة."; $("#filesLbl").hidden = true; }
-  drawColors(); drawDesigns(); drawFiles(); drawSuggest();
+  drawColors(); drawDesigns(); drawFiles(); drawSuggest(); drawPhoto();
   $("#prodOv").classList.add("open");
   setTimeout(()=>$("#p-name").focus(),30);
 }
@@ -2115,7 +2162,8 @@ $("#prodForm").addEventListener("submit", async e=>{
   const prod = {id:prodCtx.pid||rid(), name, size:$("#p-size").value.trim(), board:$("#p-board").value.trim(), notes:$("#p-notes").value.trim(),
     designs: draftDesigns.filter(d=>d.asset||d.url||(d.label||"").trim()||(d.ref||"").trim()||(d.place||"").trim()).map(d=>({asset:d.asset||"", url:d.asset?"":(d.url||""), label:(d.label||"").trim(), ref:(d.ref||"").trim(), place:(d.place||"").trim(), date:d.date||Date.now(), current:!!d.current})),
     files: draftFiles.map(f=>{ const o={asset:f.asset, name:f.name||"file", size:f.size||0, label:(f.label||"").trim()}; if(f.enc) o.enc=f.enc; return o; }),
-    colors: draftColors.filter(k=>validHex(k.hex)).map(k=>({hex:k.hex.toLowerCase(), name:(k.name||"").trim(), ref:(k.ref||"").trim()}))};
+    colors: draftColors.filter(k=>validHex(k.hex)).map(k=>({hex:k.hex.toLowerCase(), name:(k.name||"").trim(), ref:(k.ref||"").trim()})),
+    photo: draftPhoto && draftPhoto.asset ? {asset:draftPhoto.asset, name:draftPhoto.name||"photo.jpg"} : null};
   const list = productsOf(c).slice(); const i=list.findIndex(x=>x.id===prod.id);
   if(i>=0) list[i]=prod; else list.push(prod);
   const btn=$("#prodSave"); btn.disabled=true;
