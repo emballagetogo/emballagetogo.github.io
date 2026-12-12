@@ -978,7 +978,7 @@ function renderDetail(c){
   if(p){
     prodPanel = `<div class="panel prodpanel">
       <div class="phead"><div><h3 class="pname">${esc(p.name||"منتج")}</h3><p class="idsub">${[p.size,p.board].filter(Boolean).map(esc).join(" · ")||""}</p></div>
-        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">البطاقة التقنية PDF</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
+        <div class="factions"><button class="btn small primary" type="button" id="sheetBtn">📄 تحميل البطاقة التقنية</button>${canUpload()?`<button class="btn small" type="button" id="editProd">${canEdit()?"تعديل المنتج":"إضافة كليشي"}</button>`:""}</div></div>
       <div class="refrow"><div class="shelf ${cd&&cd.ref?"":"none"}"><span>مرجع الكليشي</span><b class="ltr">${cd&&cd.ref?esc(cd.ref):"—"}</b></div><div class="shelf ${cd&&cd.place?"":"none"}"><span>مكان التخزين</span><b>${cd&&cd.place?esc(cd.place):"غير محدد"}</b></div></div>
       ${d ? `${hasImg(d)?`<a class="cliche big" href="${esc(imgSrc(d))}" target="_blank" rel="noopener" title="فتح بالحجم الكامل"><img src="${esc(imgSrc(d))}" alt="كليشي ${esc(p.name)}"></a>`:`<div class="cliche big empty-cl"><p>لا توجد صورة لهذا الكليشي بعد.</p>${canUpload()?`<button class="btn primary small" type="button" id="editProd2">رفع الصورة</button>`:""}</div>`}
         <div class="verbar"><div class="vinfo"><b>${esc(d.label||("كليشي "+(currentImg+1)))}</b>${d.ref?`<span class="refb ltr">${esc(d.ref)}</span>`:""}${d.place?`<span class="placeb">المخزن: ${esc(d.place)}</span>`:""}
@@ -1090,60 +1090,72 @@ main.addEventListener("change", async e=>{
 /* ---------- technical sheet (canvas → PDF) ---------- */
 let pdfLib=null;
 function loadJsPdf(){ if(!pdfLib){ pdfLib=loadScript(JSPDF).then(()=>window.jspdf.jsPDF); pdfLib.catch(()=>{pdfLib=null;}); } return pdfLib; }
-function loadImg(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); }
+function loadImg(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); if(!/^data:|^blob:/.test(src)) im.crossOrigin="anonymous"; im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); }
 function wrapText(ctx,text,maxW){ const words=String(text).split(/\s+/); const lines=[]; let line=""; words.forEach(w=>{ const t=line?line+" "+w:w; if(ctx.measureText(t).width>maxW && line){ lines.push(line); line=w; } else line=t; }); if(line) lines.push(line); return lines; }
-async function techSheet(c){
-  toast("جارٍ تجهيز البطاقة التقنية…");
+/* Fiche technique d'un produit : techSheet(client, product, indexDuClicheAffiché) */
+async function techSheet(c, p, shown){
+  const FR = window.LANG==="fr", L=(a,f)=>FR?f:a;
+  toast(L("جارٍ تجهيز البطاقة التقنية…","Préparation de la fiche technique…"));
   try{ await document.fonts.load("800 40px Cairo"); await document.fonts.load("600 24px Cairo"); }catch(e){}
   const W=1240,H=1754,M=70, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   const x=cv.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,W,H);
-  x.direction="rtl"; x.textAlign="right"; x.textBaseline="alphabetic";
+  const dir=FR?"ltr":"rtl"; x.direction=dir; x.textAlign=FR?"left":"right"; x.textBaseline="alphabetic";
+  const S=o=>FR?M+o:W-M-o;            // start side (+offset)
+  const E=w=>FR?W-M-w:M;              // far side box origin for width w
   const F=(w,s)=>`${w} ${s}px Cairo, Tahoma, sans-serif`;
-  // header band
+  const T=(t,o,yy,font,col)=>{ x.font=font; x.fillStyle=col; x.fillText(String(t),S(o),yy); };
+  const ds=p.designs||[]; const idx=(shown!=null&&ds[shown])?shown:curIndex(p); const d=ds[idx];
+  // header
   x.fillStyle="#0077b9"; x.fillRect(0,0,W,190);
-  const brand=document.querySelector(".hero .logo"); if(brand&&brand.complete) x.drawImage(brand,M,40,100,110);
-  x.fillStyle="#fff"; x.font=F(800,46); x.fillText("البطاقة التقنية للطباعة",W-M,95);
-  x.font=F(600,26); x.fillText("Emballage To Go · "+fmtDate(Date.now()),W-M,145);
-  // client
-  let y=270; x.fillStyle="#0f3550"; x.font=F(800,56); x.fillText(c.name||"",W-M,y);
-  y+=48; x.fillStyle="#5a7a91"; x.font=F(600,28); x.fillText([c.type,c.wilaya,c.phone].filter(Boolean).join("  ·  "),W-M,y);
+  const brand=document.querySelector(".hero .logo"); if(brand&&brand.complete) x.drawImage(brand,E(100),40,100,110);
+  T(L("البطاقة التقنية","FICHE TECHNIQUE"),0,95,F(800,48),"#fff");
+  T("Emballage To Go · "+fmtDate(Date.now()),0,145,F(600,26),"#fff");
+  // client + product
+  let y=265;
+  T(c.name||"",0,y,F(800,50),"#0f3550");
   const cl=await loadImg(c.logo&&c.logo.asset?blobUrl(c.logo.asset):null);
-  if(cl){ const s=Math.min(150/cl.width,150/cl.height); x.drawImage(cl,M,y-150,cl.width*s,cl.height*s); }
-  // cliché
-  y+=40; const ds=c.designs||[]; const d=ds[curIndex(c)];
-  const boxH=640; x.fillStyle="#f2f9fe"; x.fillRect(M,y,W-2*M,boxH);
+  if(cl){ const s=Math.min(160/cl.width,130/cl.height); x.drawImage(cl,FR?W-M-cl.width*s:M,y-95,cl.width*s,cl.height*s); }
+  y+=58; T(p.name||L("منتج","Produit"),0,y,F(800,38),"#0077b9");
+  const sub=[p.size&&L("المقاس: ","Taille : ")+p.size, p.board&&L("الكرتون: ","Carton : ")+p.board].filter(Boolean).join("   ·   ");
+  if(sub){ y+=44; T(sub,0,y,F(700,26),"#335a74"); }
+  // cliché image
+  y+=30; const boxH=560; x.fillStyle="#f2f9fe"; x.fillRect(M,y,W-2*M,boxH);
   const im=await loadImg(d?imgSrc(d):null);
   if(im){ const s=Math.min((W-2*M-40)/im.width,(boxH-40)/im.height); const iw=im.width*s, ih=im.height*s; x.drawImage(im,(W-iw)/2,y+(boxH-ih)/2,iw,ih); }
-  else { x.fillStyle="#5a7a91"; x.font=F(600,30); x.textAlign="center"; x.fillText("لا توجد صورة كليشي",W/2,y+boxH/2); x.textAlign="right"; }
-  y+=boxH+30;
-  if(d){ x.fillStyle="#0f3550"; x.font=F(600,24); x.fillText((d.label||"الكليشي المعتمد")+(d.ref?"  ·  "+d.ref:""),W-M,y); y+=30; }
+  else { x.fillStyle="#5a7a91"; x.font=F(600,30); x.textAlign="center"; x.fillText(L("لا توجد صورة كليشي","Pas d'image du cliché"),W/2,y+boxH/2); x.textAlign=FR?"left":"right"; }
+  y+=boxH+48;
+  // clichés table
+  T(L("الكليشيهات","Clichés")+(ds.length?` (${ds.length})`:""),0,y,F(800,30),"#0f3550"); y+=14;
+  const cols3=[[0,L("الاسم","Nom")],[470,L("المرجع","Référence")],[760,L("مكان التخزين","Stockage")]];
+  if(ds.length){
+    y+=34; cols3.forEach(([o,h])=>T(h,o,y,F(700,21),"#5a7a91"));
+    ds.slice(0,6).forEach((k,i)=>{ x.strokeStyle="#e3edf4"; x.lineWidth=2; x.beginPath(); x.moveTo(M,y+14); x.lineTo(W-M,y+14); x.stroke(); y+=44;
+      const main=i===idx; const fnt=F(main?800:600,24), col=main?"#0f3550":"#335a74";
+      T(wrapText(x,(k.label||L("كليشي ","Cliché ")+(i+1))+(main&&ds.length>1?L(" ★"," ★"):""),440)[0],0,y,fnt,col);
+      T(k.ref||"—",470,y,fnt,col); T(wrapText(x,k.place||"—",340)[0],760,y,fnt,col); });
+    if(ds.length>6){ y+=36; T("+ "+(ds.length-6),0,y,F(600,22),"#5a7a91"); }
+  } else { y+=40; T(L("لا يوجد كليشي مسجل","Aucun cliché enregistré"),0,y,F(600,24),"#5a7a91"); }
   // colors
-  y+=30; x.fillStyle="#0f3550"; x.font=F(800,32); x.fillText("الألوان",W-M,y); y+=24;
-  const cols=(c.colors||[]).filter(k=>validHex(k.hex)); const cw=(W-2*M-30)/2;
-  cols.slice(0,8).forEach((k,i)=>{ const cx=W-M-(i%2)*(cw+30), cy=y+Math.floor(i/2)*78;
-    x.fillStyle=k.hex; x.fillRect(cx-64,cy,64,64); x.strokeStyle="#d0dbe4"; x.lineWidth=2; x.strokeRect(cx-64,cy,64,64);
-    x.fillStyle="#0f3550"; x.font=F(700,26); x.fillText(k.name||"لون",cx-84,cy+28);
-    x.fillStyle="#5a7a91"; x.font=F(600,22); x.direction="ltr"; x.fillText(k.hex.toUpperCase()+(k.ref?"  ·  "+k.ref:""),cx-84,cy+58); x.direction="rtl"; });
-  if(!cols.length){ y+=20; x.fillStyle="#5a7a91"; x.font=F(600,24); x.fillText("لم تُسجل ألوان",W-M,y+10); y+=20; }
-  y+=Math.ceil(Math.min(cols.length,8)/2)*78+30;
-  // details
-  x.fillStyle="#0f3550"; x.font=F(800,32); x.fillText("المعلومات التقنية",W-M,y); y+=20;
-  const lo=lastOrder(c);
-  const rows=[["اسم الكليشي",d&&d.label],["مرجع الكليشي",d&&d.ref],["مكان التخزين",(d&&d.place)||c.shelf],["المنتجات والمقاسات",c.sizes],["نوع الكرتون",c.board],["ملاحظات",c.notes]].filter(r=>r[1]);
-  rows.forEach(([k,v])=>{ x.strokeStyle="#e3edf4"; x.beginPath(); x.moveTo(M,y+12); x.lineTo(W-M,y+12); x.stroke(); y+=52;
-    x.fillStyle="#5a7a91"; x.font=F(600,24); x.fillText(k,W-M,y);
-    x.fillStyle="#0f3550"; x.font=F(700,26); const lines=wrapText(x,String(v).replace(/\n/g," "),W-2*M-280).slice(0,4);
-    lines.forEach((ln,i)=>x.fillText(ln,W-M-280,y+i*38)); y+=(lines.length-1)*38; });
+  y+=60; T(L("الألوان","Couleurs"),0,y,F(800,30),"#0f3550"); y+=22;
+  const cols=(p.colors||[]).filter(k=>validHex(k.hex)); const cw=(W-2*M-30)/2;
+  cols.slice(0,8).forEach((k,i)=>{ const bx=FR?M+(i%2)*(cw+30):W-M-(i%2)*(cw+30)-64, cy=y+Math.floor(i/2)*76;
+    x.fillStyle=k.hex; x.fillRect(bx,cy,64,62); x.strokeStyle="#d0dbe4"; x.lineWidth=2; x.strokeRect(bx,cy,64,62);
+    const tx=FR?bx+84:bx-20; x.font=F(700,25); x.fillStyle="#0f3550"; x.fillText(k.name||L("لون","Couleur"),tx,cy+27);
+    x.fillStyle="#5a7a91"; x.font=F(600,21); x.fillText((k.ref?k.ref+"  ·  ":"")+k.hex.toUpperCase(),tx,cy+56); });
+  if(!cols.length){ y+=34; T(L("لم تُسجل ألوان","Aucune couleur enregistrée"),0,y,F(600,24),"#5a7a91"); y-=20; }
+  y+=Math.ceil(Math.min(cols.length,8)/2)*76+40;
+  // files + notes
+  const rows=[[L("الملفات","Fichiers"),(p.files||[]).map(f=>f.name).join("  ·  ")],[L("ملاحظات","Remarques"),p.notes]].filter(r=>r[1]);
+  rows.forEach(([k,v])=>{ if(y>H-150) return; x.strokeStyle="#e3edf4"; x.beginPath(); x.moveTo(M,y-8); x.lineTo(W-M,y-8); x.stroke(); y+=30;
+    T(k,0,y,F(700,23),"#5a7a91"); x.font=F(600,24); const lines=wrapText(x,String(v).replace(/\n/g," "),W-2*M-230).slice(0,3);
+    lines.forEach((ln,i)=>T(ln,230,y+i*36,F(600,24),"#0f3550")); y+=lines.length*36+16; });
   // footer
-  x.fillStyle="#0077b9"; x.fillRect(0,H-70,W,70); x.fillStyle="#fff"; x.font=F(600,22); x.textAlign="center"; x.fillText("Emballage To Go Library",W/2,H-28);
-  const fname="fiche-"+safeName(c.name);
-  try{
-    const jsPDF=await loadJsPdf(); const pdf=new jsPDF({unit:"mm",format:"a4"});
-    pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
-    await offer(fname+".pdf", pdf.output("blob"));
-  }catch(err){
-    const b=await canvasBlob(cv); if(b) await offer(fname+".png", b);
-  }
+  x.fillStyle="#0077b9"; x.fillRect(0,H-70,W,70); x.fillStyle="#fff"; x.font=F(600,22); x.textAlign="center"; x.direction="ltr"; x.fillText("Emballage To Go Library · emballagetogo.github.io",W/2,H-28);
+  const fname="fiche-technique-"+safeName((c.name||"")+" - "+(p.name||""));
+  let blob=null;
+  try{ const jsPDF=await loadJsPdf(); const pdf=new jsPDF({unit:"mm",format:"a4"}); pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297); blob=pdf.output("blob"); }
+  catch(err){ try{ const b=await canvasBlob(cv); if(b){ await offer(fname+".png", b); return; } }catch(e2){} }
+  if(blob) await offer(fname+".pdf", blob); else toast(L("تعذر إنشاء البطاقة، أعد المحاولة","Impossible de créer la fiche, réessayez"));
 }
 
 /* ---------- files: helpers ---------- */
@@ -1236,7 +1248,7 @@ main.addEventListener("click", async e=>{
     const pt=e.target.closest("[data-prod]"); if(pt){ selProd=pt.dataset.prod; currentImg=-1; render(); return; }
     if(e.target.closest("#newProd")){ openProduct(cur,null); return; }
     if(e.target.closest("#editProd")||e.target.closest("#editProd2")){ openProduct(cur,curProduct(cur)); return; }
-    if(e.target.closest("#sheetBtn")){ const p=curProduct(cur); if(p) techSheet(Object.assign({},cur,{name:cur.name+" — "+(p.name||""),designs:p.designs||[],colors:p.colors||[],sizes:[p.name,p.size].filter(Boolean).join(" — "),board:p.board,notes:[p.notes,cur.notes].filter(Boolean).join(" · ")})); return; }
+    if(e.target.closest("#sheetBtn")){ const p=curProduct(cur); if(p) techSheet(cur,p,typeof currentImg==="number"?currentImg:null); return; }
     if(e.target.closest("#newOrder")){ openOrder(cur,null,null); return; }
     const ro=e.target.closest("[data-reorder]"); if(ro){ const o=(cur.orders||[]).find(x=>x.id===ro.dataset.reorder); openOrder(cur,null,o?{product:o.product,qty:o.qty,cliche:o.cliche,stage:"print"}:null); return; }
     const oe=e.target.closest("[data-oedit]"); if(oe){ const o=(cur.orders||[]).find(x=>x.id===oe.dataset.oedit); if(o) openOrder(cur,o); return; }

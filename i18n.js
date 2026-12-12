@@ -86,6 +86,7 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "📄 تحميل البطاقة التقنية": "📄 Télécharger la fiche technique",
     "التحميل غير متاح": "Téléchargement indisponible",
     "الذهاب إلى الزبون": "Aller chez le client",
     "الذهاب إلى": "Aller chez",
