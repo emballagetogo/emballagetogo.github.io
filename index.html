@@ -371,6 +371,21 @@ body.compact .hero .langbtn{display:none}
 [dir="ltr"] .back{flex-direction:row-reverse}
 [dir="ltr"] .ptab{padding:6px 6px 6px 14px}
 [dir="ltr"] .thumbs .tk{left:2px;right:2px}
+
+.segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg{border:0;border-radius:10px;padding:10px 8px;background:transparent;font-weight:800;color:var(--muted)}
+.seg.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(0,90,150,.12)}
+.whpick{display:grid;gap:8px;margin-top:8px}
+.whpicked{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#e8f6ee;border:1px solid #bfe5cf;border-radius:12px;padding:10px 12px}
+.whpicked div{display:grid}
+.whpicked span{color:var(--muted);font-size:.88rem}
+.locklinkdark{background:none;border:0;color:var(--brand);font-weight:800;justify-self:start;padding:2px;text-decoration:underline;text-underline-offset:4px}
+.whchip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;justify-self:start;background:#efe9ff;color:#4a2fa0;border-radius:14px;padding:7px 14px;text-decoration:none;font-weight:700}
+.whchip span{font-size:.8rem}
+.directchip{justify-self:start;background:var(--soft);color:var(--muted);border-radius:999px;padding:3px 12px;font-size:.82rem;font-weight:700}
+@media (max-width:760px){.whchip,.directchip{justify-self:center}}
+.wcl{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+.wcl span{color:var(--muted);font-size:.85rem}
 </style>
 </head>
 <body>
@@ -454,6 +469,18 @@ body.compact .hero .langbtn{display:none}
     <h2 id="editTitle">زبون جديد</h2>
     <div class="fgrid">
       <div class="field"><label for="f-name">اسم الزبون / المحل *</label><input id="f-name" required></div>
+      <div class="field full"><label>مصدر الزبون</label>
+        <div class="segmented" role="radiogroup" aria-label="مصدر الزبون">
+          <button type="button" class="seg on" data-src="direct" role="radio">جاء مباشرة إلى الشركة</button>
+          <button type="button" class="seg" data-src="wholesale" role="radio">عن طريق تاجر جملة</button>
+        </div>
+        <div id="whPickBox" class="whpick" hidden>
+          <div id="whPicked" class="whpicked" hidden></div>
+          <div class="field" id="whSearchField"><input id="f-whq" autocomplete="off" placeholder="ابحث عن تاجر الجملة بالاسم أو الهاتف" aria-label="البحث عن تاجر الجملة">
+            <div class="suggestbox" id="whSuggest" hidden></div></div>
+          <button type="button" class="locklinkdark" id="newWhFromClient">+ تاجر جملة جديد</button>
+        </div>
+      </div>
       <div class="field"><label for="f-type">النشاط</label>
         <input id="f-type" list="types" placeholder="بيتزيريا، فاست فود، حلويات…">
         <datalist id="types"><option value="بيتزيريا"><option value="فاست فود"><option value="حلويات"><option value="مخبزة"><option value="مطعم"><option value="مقهى"></datalist>
@@ -482,6 +509,28 @@ body.compact .hero .langbtn{display:none}
     <div class="factions">
       <button class="btn primary" type="submit" id="saveBtn">حفظ</button>
       <button class="btn" type="button" id="cancelBtn">إلغاء</button>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="whOv" role="dialog" aria-modal="true" aria-labelledby="whTitle">
+  <form class="dialog" id="whForm" novalidate>
+    <h2 id="whTitle">تاجر جملة جديد</h2>
+    <div class="fgrid">
+      <div class="field full"><label for="wh-name">اسم التاجر / المحل *</label><input id="wh-name"></div>
+      <div class="field"><label for="wh-phone">رقم الهاتف</label><input id="wh-phone" inputmode="tel" class="ltr" placeholder="0555 12 34 56"></div>
+      <div class="field"><label for="wh-phone2">هاتف ثاني</label><input id="wh-phone2" inputmode="tel" class="ltr"></div>
+      <div class="field"><label for="wh-wilaya">الولاية</label><input id="wh-wilaya"></div>
+      <div class="field"><label for="wh-address">العنوان</label><input id="wh-address"></div>
+      <div class="field full"><label for="wh-map">موقع المحل في Google Maps</label>
+        <div class="maprow"><input id="wh-map" dir="ltr" placeholder="الصق رابط Google Maps هنا"><button type="button" class="btn small" id="whGeoBtn">📍 موقعي الآن</button></div></div>
+      <div class="field full"><label for="wh-notes">ملاحظات</label><textarea id="wh-notes"></textarea></div>
+    </div>
+    <p class="err" id="whErr" role="alert"></p>
+    <div class="factions">
+      <button class="btn primary" type="submit" id="whSave">حفظ</button>
+      <button class="btn" type="button" id="whCancel">إلغاء</button>
+      <button class="btn danger" type="button" id="whDel" hidden>حذف التاجر</button>
     </div>
   </form>
 </div>
@@ -719,6 +768,7 @@ function boxSvg(c){
   try{ assets = await claude.use("assets"); }catch(e){ assets = null; }
   try{ downloads = await claude.use("downloads"); }catch(e){ downloads = null; }
   loadTimer = setTimeout(()=>{ if(state==="loading"){ state="offline"; render(); } }, 10000);
+  try{ await loadWholesalers(); }catch(e){}
   db.collection("clients").onSnapshot(snap=>{
     clients = snap.docs.map(d=>Object.assign({id:d.id}, d.data()));
     if(!snap.metadata.fromCache){ clearTimeout(loadTimer); state="ready"; }
@@ -737,6 +787,9 @@ function currentId(){ const h=location.hash.slice(1); return h.startsWith("c-") 
 function render(){
   $("#addBtn").hidden = !canUpload(); $("#addBtn").disabled = !db;
   if(location.hash==="#settings"){ document.body.classList.remove("home"); document.body.classList.add("compact","in-detail"); renderSettings(); return; }
+  const wid = currentWhId();
+  if(wid){ const w=wholesalers.find(x=>x.id===wid); document.body.classList.remove("home","searching"); document.body.classList.add("compact","in-detail");
+    if(w){ renderWholesaler(w); return; } main.innerHTML=`<p class="status" style="text-align:center">جارٍ التحميل…</p>`; loadWholesalers().then(()=>{ if(wholesalers.find(x=>x.id===wid)) render(); }); return; }
   const id = currentId();
   const inDetail = !!(id && clients.find(x=>x.id===id));
   document.body.classList.toggle("in-detail", inDetail);
@@ -775,7 +828,7 @@ function highlight(text, q){
 function matches(c, q){
   if(!q) return true;
   const nq = norm(q), dq = digits(q);
-  const hay = norm([c.name,c.type,c.contact,c.wilaya,c.address,c.sizes,c.shelf,c.board,productsOf(c).map(p=>[p.name,p.size,p.board,(p.designs||[]).map(d=>[d.ref,d.place,d.label].join(" ")).join(" "),(p.files||[]).map(f=>f.name).join(" ")].join(" ")).join(" ")].join(" "));
+  const hay = norm([c.name,c.type,c.contact,c.wilaya,c.address,c.sizes,(whOf(c)||{}).name,c.shelf,c.board,productsOf(c).map(p=>[p.name,p.size,p.board,(p.designs||[]).map(d=>[d.ref,d.place,d.label].join(" ")).join(" "),(p.files||[]).map(f=>f.name).join(" ")].join(" ")).join(" ")].join(" "));
   if(hay.includes(nq)) return true;
   if(dq.length>=3 && (digits(c.phone).includes(dq) || digits(c.phone2).includes(dq))) return true;
   return false;
@@ -803,11 +856,12 @@ function renderPills(){
   if(!db || state==="loading"){ box.innerHTML=""; return; }
   const a=activeOrders().length, d=dueClients().length;
   const p=(v,label,n)=>`<button type="button" class="pill${view===v?" on":""}${(v!=="all"&&n)?" hot":""}" data-view="${v}">${label} <b>${n}</b></button>`;
-  box.innerHTML = p("all","كل الزبائن",clients.length);
+  box.innerHTML = p("all","كل الزبائن",clients.length) + (canSeeWholesale()?p("wholesale","تجار الجملة",wholesalers.length):"");
 }
 $("#pills").addEventListener("click", e=>{
   const b=e.target.closest("[data-view]"); if(!b) return;
   view = view===b.dataset.view ? null : b.dataset.view;
+  if(view==="wholesale") loadWholesalers().then(render);
   $("#q").value=""; if(currentId()) history.pushState(null,"",location.pathname+location.search);
   render();
 });
@@ -842,6 +896,7 @@ function renderList(){
   if(!q && !view){ main.innerHTML = ""; return; }
   const off = state==="offline" ? `<p class="status" style="text-align:center">تعذر الاتصال بالمكتبة الآن، قد تكون البيانات غير محدثة</p>` : "";
 
+  if(!q && view==="wholesale"){ main.innerHTML = renderWholesaleList(off); return; }
   if(!q && view==="active"){
     const list=activeOrders();
     html += `<div class="listwrap"><div class="sechead"><h2>طلبيات جارية</h2><p class="status">${list.length} طلبية لم تُسلَّم بعد</p></div>${off}`;
@@ -873,7 +928,8 @@ function renderList(){
   } else {
     html += `<div class="results">` + list.map(c=>{
       const np=productsOf(c).length;
-      const sub = [c.type, c.wilaya, ROLE==="driver"?c.phone:(np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):"")].filter(Boolean).map(esc).join(" · ");
+      const wo = whOf(c);
+      const sub = [c.type, c.wilaya, wo?"عن طريق "+wo.name:"", ROLE==="driver"?c.phone:(np?np+(np===1?" منتج":np<11?" منتجات":" منتج"):"")].filter(Boolean).map(esc).join(" · ");
       const mh=seesContact()?mapHref(c):"";
       return `<div class="rwrap"><a class="rrow" href="#c-${esc(c.id)}">
         <span class="rname">${highlight(c.name,q)}</span>
@@ -944,6 +1000,7 @@ function renderDetail(c){
       <div class="idtext">
         <h2>${esc(c.name)}</h2>
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
+        ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
         ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener">🧭 الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1">📍 أضف موقع الزبون</button>`:"")}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
@@ -1207,7 +1264,7 @@ const F = ["name","type","contact","phone","phone2","wilaya","address","map","no
 $("#addBtn").addEventListener("click", ()=>openEdit(null));
 $("#cancelBtn").addEventListener("click", closeEdit);
 $("#editOv").addEventListener("click", e=>{ if(e.target.id==="editOv") closeEdit(); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeEdit(); closeDel(); closeOrder(); } });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeEdit(); closeDel(); closeOrder(); closeProduct(); closeWh(); } });
 
 function openEdit(c){
   editing = c ? {id:c.id, data:c} : null;
@@ -1215,6 +1272,8 @@ function openEdit(c){
   F.forEach(k=>{ $("#f-"+k).value = c ? (c[k]||"") : ""; });
   if(!c && $("#q").value.trim()) $("#f-name").value = $("#q").value.trim();
   draftLogo = c && c.logo ? JSON.parse(JSON.stringify(c.logo)) : null;
+  draftWh = c && c.source==="wholesale" ? (c.wholesalerId||null) : null;
+  $("#f-whq").value=""; setSource(c && c.source==="wholesale" ? "wholesale" : "direct");
   $("#formErr").textContent = ""; $("#logoWarn").textContent = "";
   if(!assets) $("#logoUp").hidden = true;
   drawLogo();
@@ -1477,6 +1536,8 @@ $("#editForm").addEventListener("submit", async e=>{
   F.forEach(k=>{ data[k] = $("#f-"+k).value.trim(); });
   if(!data.name){ $("#formErr").textContent="اكتب اسم الزبون قبل الحفظ."; $("#f-name").focus(); return; }
   data.products = editing ? productsOf(editing.data) : [];
+  if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «جاء مباشرة إلى الشركة»."; return; }
+  data.source = draftSource; data.wholesalerId = draftSource==="wholesale" ? draftWh : null;
   if(editing && editing.data.orders) data.orders = editing.data.orders;
   data.logo = draftLogo ? {asset:draftLogo.asset, name:draftLogo.name||"logo.png"} : null;
   data.updatedAt = Date.now();
@@ -1828,6 +1889,136 @@ main.addEventListener("change", async e=>{
   }
 });
 
+
+
+/* ---------- wholesalers (تجار الجملة) ---------- */
+let wholesalers = [];
+function canSeeWholesale(){ return ["viewer","driver","designer","editor","admin"].includes(ROLE); }
+async function loadWholesalers(){
+  if(!canSeeWholesale()) { wholesalers=[]; return; }
+  const { data } = await sb.from("wholesalers").select("*").order("name");
+  wholesalers = data || [];
+}
+function whOf(c){ return c && c.source==="wholesale" && c.wholesalerId ? wholesalers.find(w=>w.id===c.wholesalerId) : null; }
+function whClients(w){ return clients.filter(c=>c.source==="wholesale" && c.wholesalerId===w.id); }
+function currentWhId(){ const h=location.hash.slice(1); return h.startsWith("w-") ? h.slice(2) : null; }
+function waLink(p, text){ return "https://wa.me/"+waNum(p)+(text?"?text="+encodeURIComponent(text):""); }
+function phoneActions(p){ return p ? `<span class="phone"><a class="ltr" href="tel:${esc(digits(p))}">${esc(p)}</a><a class="btn small wa" href="${esc(waLink(p))}" target="_blank" rel="noopener">واتساب</a><button class="btn small" type="button" data-copy="${esc(p)}">نسخ</button></span>` : ""; }
+
+function renderWholesaleList(off){
+  const list=wholesalers;
+  return `<div class="listwrap"><div class="sechead"><h2>تجار الجملة</h2><p class="status">${wholesalers.length} تاجر</p></div>${off||""}
+    ${canUpload()?`<div><button class="btn addprod" type="button" id="newWh">+ إضافة تاجر جملة</button></div>`:""}
+    ${list.length?`<div class="results">${list.map(w=>{ const n=whClients(w).length; const mh=mapHref(w);
+      return `<div class="rwrap"><a class="rrow" href="#w-${esc(w.id)}"><span class="rname">${esc(w.name)}</span>
+        <span class="rsub">${[esc(w.wilaya||""), w.phone?`<span class="ltr">${esc(w.phone)}</span>`:"", n?n+" زبون":""].filter(Boolean).join(" · ")}</span>
+        <span class="rgo" aria-hidden="true">‹</span></a>${mh?`<a class="rmap" href="${esc(mh)}" target="_blank" rel="noopener" aria-label="Google Maps">📍</a>`:""}</div>`; }).join("")}</div>`
+      : `<div class="empty">لا يوجد تجار جملة بعد.${canUpload()?" اضغط «+ إضافة تاجر جملة».":""}</div>`}
+  </div>`;
+}
+function renderWholesaler(w){
+  const cl=whClients(w).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+  const mh=mapHref(w);
+  main.innerHTML = `<section class="detail">
+    <div><a href="#" class="back" data-backwh="1">→ تجار الجملة</a></div>
+    <div class="panel idcard">
+      <div class="idlogo nologo"><span style="font-size:2rem">🏬</span></div>
+      <div class="idtext">
+        <h2>${esc(w.name)}</h2>
+        <p class="idsub">تاجر جملة${w.wilaya?" · "+esc(w.wilaya):""}</p>
+        ${mh?`<a class="gobtn" href="${esc(mh)}" target="_blank" rel="noopener">🧭 الذهاب إلى التاجر</a>`:""}
+        <div class="factions">${canEdit()?`<button class="btn small" type="button" id="editWh">تعديل التاجر</button>`:""}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>معلومات التاجر</h3>
+      <dl class="info">
+        ${w.phone?`<dt>الهاتف</dt><dd>${phoneActions(w.phone)}</dd>`:""}
+        ${w.phone2?`<dt>هاتف ثاني</dt><dd>${phoneActions(w.phone2)}</dd>`:""}
+        ${w.wilaya?`<dt>الولاية</dt><dd>${esc(w.wilaya)}</dd>`:""}
+        ${w.address?`<dt>العنوان</dt><dd>${esc(w.address)}</dd>`:""}
+      </dl>
+      ${w.notes?`<p class="notes">${esc(w.notes)}</p>`:""}
+    </div>
+    <div class="panel">
+      <h3>زبائن هذا التاجر (${cl.length})</h3>
+      ${cl.length?`<div class="colors">${cl.map(c=>`<a class="wcl" href="#c-${esc(c.id)}"><b>${esc(c.name)}</b><span>${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</span></a>`).join("")}</div>`
+        :`<p class="hint" style="margin:0">لا يوجد زبائن مسجلين عن طريق هذا التاجر بعد.</p>`}
+    </div>
+  </section>`;
+}
+
+let whCtx=null, whDelArmed=false, whAfterSave=null;
+function openWh(w, after){
+  whCtx={id:w?w.id:null}; whAfterSave=after||null; whDelArmed=false;
+  $("#whTitle").textContent = w ? "تعديل: "+w.name : "تاجر جملة جديد";
+  ["name","phone","phone2","wilaya","address","map","notes"].forEach(k=>$("#wh-"+k).value = w ? (w[k]||"") : "");
+  $("#whDel").hidden = !w || !canDelete(); $("#whDel").textContent="حذف التاجر";
+  $("#whErr").textContent="";
+  $("#whOv").classList.add("open"); setTimeout(()=>$("#wh-name").focus(),30);
+}
+function closeWh(){ $("#whOv").classList.remove("open"); whCtx=null; }
+$("#whCancel").addEventListener("click", closeWh);
+$("#whOv").addEventListener("click", e=>{ if(e.target.id==="whOv") closeWh(); });
+$("#whGeoBtn").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ toast("الهاتف لا يدعم تحديد الموقع"); return; }
+  const b=$("#whGeoBtn"); b.disabled=true;
+  navigator.geolocation.getCurrentPosition(p=>{ $("#wh-map").value="https://www.google.com/maps?q="+p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6); b.disabled=false; toast("تم تحديد الموقع"); },
+    ()=>{ b.disabled=false; toast("تعذر تحديد الموقع: اسمح للمتصفح باستعمال الموقع"); }, {enableHighAccuracy:true, timeout:15000});
+});
+$("#whForm").addEventListener("submit", async e=>{
+  e.preventDefault(); if(!whCtx) return;
+  const row={}; ["name","phone","phone2","wilaya","address","map","notes"].forEach(k=>row[k]=$("#wh-"+k).value.trim());
+  if(!row.name){ $("#whErr").textContent="اكتب اسم التاجر."; return; }
+  $("#whSave").disabled=true;
+  const res = whCtx.id ? await sb.from("wholesalers").update(row).eq("id", whCtx.id).select().single()
+                       : await sb.from("wholesalers").insert(row).select().single();
+  $("#whSave").disabled=false;
+  if(res.error){ $("#whErr").textContent = /permission|policy|denied/i.test(res.error.message||"") ? "ليست لديك صلاحية التعديل." : "تعذر الحفظ، أعد المحاولة."; return; }
+  await loadWholesalers();
+  const after=whAfterSave; closeWh(); toast("تم حفظ التاجر");
+  if(after) after(res.data); else render();
+});
+$("#whDel").addEventListener("click", async ()=>{
+  if(!whCtx||!whCtx.id) return;
+  if(!whDelArmed){ whDelArmed=true; $("#whDel").textContent="اضغط مرة أخرى للتأكيد"; return; }
+  const { error } = await sb.from("wholesalers").delete().eq("id", whCtx.id);
+  if(error){ $("#whErr").textContent="تعذر الحذف الآن."; return; }
+  await loadWholesalers(); closeWh(); toast("حُذف التاجر"); view="wholesale"; history.pushState(null,"",location.pathname); render();
+});
+main.addEventListener("click", e=>{
+  if(e.target.closest("#newWh")){ openWh(null); return; }
+  if(e.target.closest("#editWh")){ const w=wholesalers.find(x=>x.id===currentWhId()); if(w) openWh(w); return; }
+  if(e.target.closest("[data-backwh]")){ e.preventDefault(); e.stopPropagation(); view="wholesale"; $("#q").value=""; history.pushState(null,"",location.pathname); render(); }
+}, true);
+
+let draftSource="direct", draftWh=null;
+function setSource(src){
+  draftSource=src;
+  document.querySelectorAll(".seg").forEach(b=>b.classList.toggle("on", b.dataset.src===src));
+  $("#whPickBox").hidden = src!=="wholesale";
+  drawWhPicked();
+}
+function drawWhPicked(){
+  const w = draftWh ? wholesalers.find(x=>x.id===draftWh) : null;
+  $("#whPicked").hidden = !w; $("#whSearchField").hidden = !!w;
+  $("#whPicked").innerHTML = w ? `<div><b>${esc(w.name)}</b><span>${[esc(w.wilaya||""), w.phone?`<span class="ltr">📞 ${esc(w.phone)}</span>`:""].filter(Boolean).join(" · ")}</span></div><button type="button" class="btn small" id="whChange">تغيير</button>` : "";
+}
+function whSuggest(){
+  const box=$("#whSuggest"), raw=$("#f-whq").value, q=norm(raw), dq=raw.replace(/\D/g,"");
+  const res=wholesalers.filter(w=>!q || norm(w.name).startsWith(q) || norm(w.name+" "+w.wilaya).split(" ").some(x=>x.startsWith(q)) || (dq.length>=3 && digits(w.phone+w.phone2).includes(dq))).slice(0,30);
+  box.innerHTML = res.length ? res.map(w=>`<button type="button" data-wh="${esc(w.id)}"><b>${esc(w.name)}</b>${w.wilaya?`<span>${esc(w.wilaya)}</span>`:""}${w.phone?`<span class="ltr">${esc(w.phone)}</span>`:""}</button>`).join("")
+    : `<div class="hint" style="padding:8px">لا يوجد تاجر بهذا الاسم.</div>`;
+  box.hidden=false;
+}
+document.querySelectorAll(".seg").forEach(b=>b.addEventListener("click", ()=>setSource(b.dataset.src)));
+$("#f-whq").addEventListener("focus", whSuggest);
+$("#f-whq").addEventListener("input", whSuggest);
+$("#f-whq").addEventListener("blur", ()=>setTimeout(()=>{ $("#whSuggest").hidden=true; },200));
+$("#whSuggest").addEventListener("mousedown", e=>e.preventDefault());
+$("#whSuggest").addEventListener("click", e=>{ const b=e.target.closest("[data-wh]"); if(!b) return; draftWh=b.dataset.wh; $("#f-whq").value=""; $("#whSuggest").hidden=true; drawWhPicked(); });
+$("#whPicked").addEventListener("click", e=>{ if(e.target.closest("#whChange")){ draftWh=null; drawWhPicked(); $("#f-whq").focus(); } });
+$("#newWhFromClient").addEventListener("click", ()=>openWh(null, w=>{ draftWh=w.id; setSource("wholesale"); }));
 
 /* ---------- product catalog ---------- */
 let catalog = null;
