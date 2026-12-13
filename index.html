@@ -1231,66 +1231,98 @@ async function techSheet(c, p, shown){
   const FR = window.LANG==="fr", L=(a,f)=>FR?f:a;
   toast(L("جارٍ تجهيز البطاقة التقنية…","Préparation de la fiche technique…"));
   try{ await document.fonts.load("800 40px Cairo"); await document.fonts.load("600 24px Cairo"); }catch(e){}
-  const W=1240,H=1754,M=70, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const W=1240,H=1754,M=60, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   const x=cv.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,W,H);
-  const dir=FR?"ltr":"rtl"; x.direction=dir; x.textAlign=FR?"left":"right"; x.textBaseline="alphabetic";
-  const S=o=>FR?M+o:W-M-o;            // start side (+offset)
-  const E=w=>FR?W-M-w:M;              // far side box origin for width w
+  const NAVY="#0a2540", BLUE="#1a7fc1", INK="#0d2238", MUT="#5d7187", LINE="#e1e8ef", SOFT="#f3f6fa";
+  const AL=FR?"left":"right";
+  x.direction=FR?"ltr":"rtl"; x.textAlign=AL; x.textBaseline="alphabetic";
+  const S=o=>FR?M+o:W-M-o;                 // x at "start" side + offset
   const F=(w,s)=>`${w} ${s}px Cairo, Tahoma, sans-serif`;
-  const T=(t,o,yy,font,col)=>{ x.font=font; x.fillStyle=col; x.fillText(String(t),S(o),yy); };
+  const T=(t,o,yy,font,col,maxW)=>{ x.font=font; x.fillStyle=col; let s=String(t??""); if(maxW){ while(s.length>1 && x.measureText(s).width>maxW) s=s.slice(0,-2); if(s!==String(t??"")) s+="…"; } x.fillText(s,S(o),yy); };
+  const box=(bx,by,bw,bh,fill,stroke)=>{ x.beginPath(); x.roundRect(bx,by,bw,bh,18); if(fill){ x.fillStyle=fill; x.fill(); } if(stroke){ x.strokeStyle=stroke; x.lineWidth=2; x.stroke(); } };
+  const title=(t,yy)=>{ x.fillStyle=BLUE; x.fillRect(FR?M:W-M-6,yy-26,6,30); T(t,18,yy,F(800,28),INK); };
   const ds=p.designs||[]; const idx=(shown!=null&&ds[shown])?shown:curIndex(p); const d=ds[idx];
-  // header
-  x.fillStyle="#0077b9"; x.fillRect(0,0,W,190);
-  const brand=document.querySelector(".hero .logo"); if(brand&&brand.complete) x.drawImage(brand,E(100),40,100,110);
-  T(L("البطاقة التقنية","FICHE TECHNIQUE"),0,95,F(800,48),"#fff");
-  T("Emballage To Go · "+fmtDate(Date.now()),0,145,F(600,26),"#fff");
-  // client + product
-  let y=265;
-  T(c.name||"",0,y,F(800,50),"#0f3550");
+
+  // ---- header
+  const g=x.createLinearGradient(0,0,W,0); g.addColorStop(0,"#0f4a7c"); g.addColorStop(1,NAVY);
+  x.fillStyle=g; x.fillRect(0,0,W,170);
+  const brand=document.querySelector(".hero .logo"); if(brand&&brand.complete) x.drawImage(brand,FR?W-M-90:M,35,90,100);
+  T(L("البطاقة التقنية للمنتج","FICHE TECHNIQUE PRODUIT"),0,88,F(800,44),"#fff");
+  T("Emballage To Go · "+fmtDate(Date.now()),0,130,F(600,24),"rgba(255,255,255,.75)");
+
+  // ---- client card
+  let y=200; const ch=250; box(M,y,W-2*M,ch,SOFT,LINE);
   const cl=await loadImg(c.logo&&c.logo.asset?blobUrl(c.logo.asset):null);
-  if(cl){ const s=Math.min(160/cl.width,130/cl.height); x.drawImage(cl,FR?W-M-cl.width*s:M,y-95,cl.width*s,cl.height*s); }
-  y+=58; T(p.name||L("منتج","Produit"),0,y,F(800,38),"#0077b9");
-  const sub=[p.size&&L("المقاس: ","Taille : ")+p.size, p.board&&L("الكرتون: ","Carton : ")+p.board].filter(Boolean).join("   ·   ");
-  if(sub){ y+=44; T(sub,0,y,F(700,26),"#335a74"); }
-  // cliché image
-  y+=30; const boxH=560; x.fillStyle="#f2f9fe"; x.fillRect(M,y,W-2*M,boxH);
+  const logoW=180; if(cl){ const s=Math.min((logoW-30)/cl.width,(ch-40)/cl.height); const iw=cl.width*s, ih=cl.height*s; const lx=FR?W-M-logoW+(logoW-iw)/2:M+(logoW-iw)/2; x.drawImage(cl,lx,y+(ch-ih)/2,iw,ih); }
+  const tw=W-2*M-(cl?logoW:0)-60;
+  T(L("الزبون","Client"),30,y+44,F(700,20),MUT);
+  T(c.name||"",30,y+90,F(800,40),INK,tw);
+  const wh=whOf(c);
+  const info=[];
+  if(seesContact()){
+    if(c.contact) info.push([L("المسؤول","Contact"),c.contact]);
+    const ph=[c.phone,c.phone2].filter(Boolean).join("  /  "); if(ph) info.push([L("الهاتف","Téléphone"),ph]);
+  }
+  const loc=[c.commune,c.wilaya].filter(Boolean).join(L("، ",", ")); if(loc) info.push([L("الولاية / البلدية","Wilaya / Commune"),loc]);
+  if(seesContact() && c.address) info.push([L("العنوان","Adresse"),c.address]);
+  info.push([L("المصدر","Source"), wh? L("غير مباشر · ","Indirect · ")+wh.name+(seesContact()&&wh.phone?"  "+wh.phone:"") : L("مباشر","Direct")]);
+  const colW=tw/2;
+  info.slice(0,6).forEach(([k,v],i)=>{ const ox=30+(i%2)*colW, oy=y+132+Math.floor(i/2)*44;
+    T(k+":",ox,oy,F(700,19),MUT); x.font=F(700,19); const kw=x.measureText(k+": ").width;
+    T(v,ox+kw+6,oy,F(700,21),INK,colW-kw-30); });
+
+  // ---- product line
+  y+=ch+60;
+  T(p.name||L("منتج","Produit"),0,y,F(800,38),BLUE,W-2*M-420);
+  const tags=[p.size&&L("المقاس ","Taille ")+p.size, p.board&&L("كرتون ","Carton ")+(FR?({"بني":"brun","أبيض":"blanc"}[p.board]||p.board):p.board)].filter(Boolean);
+  x.font=F(700,22); let tx=FR?W-M:M;
+  tags.slice().reverse().forEach(t=>{ const w=x.measureText(t).width+36; const bx=FR?tx-w:tx; box(bx,y-34,w,46,"#e8f2fa",null); x.fillStyle=NAVY; x.textAlign="center"; x.fillText(t,bx+w/2,y-3); x.textAlign=AL; tx=FR?bx-12:bx+w+12; });
+
+  // ---- images: product photo + design
+  y+=28; const ih=470, hw=(W-2*M-24)/2;
   const im=await loadImg(d?imgSrc(d):null);
   const ph=await loadImg(p.photo&&p.photo.asset?blobUrl(p.photo.asset):null);
-  const fit=(img,bx,bw,cap)=>{ const top=cap?50:20; if(img){ const s=Math.min((bw-40)/img.width,(boxH-top-20)/img.height); const iw=img.width*s, ih=img.height*s; x.drawImage(img,bx+(bw-iw)/2,y+top+(boxH-top-20-ih)/2,iw,ih); }
-    else { x.fillStyle="#5a7a91"; x.font=F(600,28); x.textAlign="center"; x.fillText(L("لا توجد معاينة للتصميم","Pas d'aperçu du design"),bx+bw/2,y+boxH/2); }
-    if(cap){ x.fillStyle="#0f3550"; x.font=F(800,24); x.textAlign="center"; x.fillText(cap,bx+bw/2,y+36); } x.textAlign=FR?"left":"right"; };
-  if(ph){ const hw=(W-2*M-20)/2; x.fillStyle="#fff"; x.fillRect(M+hw,y,20,boxH);
-    const [first,second]=FR?[M,M+hw+20]:[M+hw+20,M];
-    fit(ph,first,hw,L("صورة المنتج","Photo du produit")); fit(im,second,hw,L("التصميم","Design")); }
-  else fit(im,M,W-2*M,null);
-  y+=boxH+48;
-  // clichés table
-  T(L("الكليشيهات","Clichés")+(ds.length?` (${ds.length})`:""),0,y,F(800,30),"#0f3550"); y+=14;
-  const cols3=[[0,L("الاسم","Nom")],[470,L("المرجع","Référence")],[760,L("مكان التخزين","Stockage")]];
-  if(ds.length){
-    y+=34; cols3.forEach(([o,h])=>T(h,o,y,F(700,21),"#5a7a91"));
-    ds.slice(0,6).forEach((k,i)=>{ x.strokeStyle="#e3edf4"; x.lineWidth=2; x.beginPath(); x.moveTo(M,y+14); x.lineTo(W-M,y+14); x.stroke(); y+=44;
-      const main=i===idx; const fnt=F(main?800:600,24), col=main?"#0f3550":"#335a74";
-      T(wrapText(x,(k.label||L("كليشي ","Cliché ")+(i+1))+(main&&ds.length>1?L(" (المعتمد)"," (principal)"):""),440)[0],0,y,fnt,col);
-      T(k.ref||"—",470,y,fnt,col); T(wrapText(x,k.place||"—",340)[0],760,y,fnt,col); });
-    if(ds.length>6){ y+=36; T("+ "+(ds.length-6),0,y,F(600,22),"#5a7a91"); }
-  } else { y+=40; T(L("لا يوجد كليشي مسجل","Aucun cliché enregistré"),0,y,F(600,24),"#5a7a91"); }
-  // colors
-  y+=60; T(L("الألوان","Couleurs"),0,y,F(800,30),"#0f3550"); y+=22;
-  const cols=(p.colors||[]).filter(k=>validHex(k.hex)); const cw=(W-2*M-30)/2;
-  cols.slice(0,8).forEach((k,i)=>{ const bx=FR?M+(i%2)*(cw+30):W-M-(i%2)*(cw+30)-64, cy=y+Math.floor(i/2)*76;
-    x.fillStyle=k.hex; x.fillRect(bx,cy,64,62); x.strokeStyle="#d0dbe4"; x.lineWidth=2; x.strokeRect(bx,cy,64,62);
-    const tx=FR?bx+84:bx-20; x.font=F(700,25); x.fillStyle="#0f3550"; x.fillText(k.name||L("لون","Couleur"),tx,cy+27);
-    x.fillStyle="#5a7a91"; x.font=F(600,21); x.fillText((k.ref?k.ref+"  ·  ":"")+k.hex.toUpperCase(),tx,cy+56); });
-  if(!cols.length){ y+=34; T(L("لم تُسجل ألوان","Aucune couleur enregistrée"),0,y,F(600,24),"#5a7a91"); y-=20; }
-  y+=Math.ceil(Math.min(cols.length,8)/2)*76+40;
-  // files + notes
-  const rows=[[L("الملفات","Fichiers"),(p.files||[]).map(f=>f.name).join("  ·  ")],[L("ملاحظات","Remarques"),p.notes]].filter(r=>r[1]);
-  rows.forEach(([k,v])=>{ if(y>H-150) return; x.strokeStyle="#e3edf4"; x.beginPath(); x.moveTo(M,y-8); x.lineTo(W-M,y-8); x.stroke(); y+=30;
-    T(k,0,y,F(700,23),"#5a7a91"); x.font=F(600,24); const lines=wrapText(x,String(v).replace(/\n/g," "),W-2*M-230).slice(0,3);
-    lines.forEach((ln,i)=>T(ln,230,y+i*36,F(600,24),"#0f3550")); y+=lines.length*36+16; });
-  // footer
-  x.fillStyle="#0077b9"; x.fillRect(0,H-70,W,70); x.fillStyle="#fff"; x.font=F(600,22); x.textAlign="center"; x.direction="ltr"; x.fillText("Emballage To Go Library · emballagetogo.github.io",W/2,H-28);
+  const pane=(img,bx,cap,empty)=>{ box(bx,y,hw,ih,SOFT,LINE);
+    x.fillStyle=INK; x.font=F(800,22); x.textAlign="center"; x.fillText(cap,bx+hw/2,y+40);
+    if(img){ const s=Math.min((hw-40)/img.width,(ih-80)/img.height); const iw=img.width*s, ihh=img.height*s; x.drawImage(img,bx+(hw-iw)/2,y+58+(ih-78-ihh)/2,iw,ihh); }
+    else { x.fillStyle=MUT; x.font=F(600,22); x.fillText(empty,bx+hw/2,y+ih/2+20); }
+    x.textAlign=AL; };
+  const [first,second]=FR?[M,M+hw+24]:[M+hw+24,M];
+  pane(ph,first,L("صورة المنتج","Photo du produit"),L("لا توجد صورة للمنتج","Pas de photo du produit"));
+  pane(im,second,L("التصميم","Design"),L("لا توجد معاينة للتصميم","Pas d'aperçu du design"));
+  y+=ih+60;
+
+  // ---- cliché: name, reference, storage
+  title(L("الكليشي","Cliché"),y); y+=20;
+  const c3=[[0,L("اسم الكليشي","Nom du cliché")],[520,L("المرجع","Référence")],[800,L("مكان التخزين / الرف","Stockage / étagère")]];
+  box(M,y,W-2*M,44,"#e8f2fa",null); c3.forEach(([o,h])=>T(h,o+22,y+30,F(700,20),NAVY)); y+=44;
+  const rowsC=ds.length?ds.slice(0,4):[null];
+  rowsC.forEach((k,i)=>{ const main=k&&i===idx; y+=46;
+    if(!k){ T(L("لا يوجد كليشي مسجل","Aucun cliché enregistré"),22,y,F(600,22),MUT); }
+    else { const fnt=F(main?800:600,22), col=main?INK:"#335a74";
+      T((k.label||L("كليشي ","Cliché ")+(i+1))+(main&&ds.length>1?L(" (المعتمد)"," (principal)"):""),22,y,fnt,col,480);
+      T(k.ref||"—",522,y,fnt,col,260); T(k.place||"—",802,y,fnt,col,W-2*M-830); }
+    x.strokeStyle=LINE; x.lineWidth=2; x.beginPath(); x.moveTo(M,y+16); x.lineTo(W-M,y+16); x.stroke(); });
+  if(ds.length>4){ y+=34; T("+ "+(ds.length-4),22,y,F(600,20),MUT); }
+
+  // ---- colors
+  y+=64; title(L("الألوان","Couleurs"),y); y+=22;
+  const cols=(p.colors||[]).filter(k=>validHex(k.hex)); const cw=(W-2*M-40)/3;
+  cols.slice(0,6).forEach((k,i)=>{ const col=i%3, cy=y+Math.floor(i/3)*78; const bx=FR?M+col*(cw+20):W-M-col*(cw+20)-cw;
+    box(bx,cy,cw,66,"#fff",LINE); x.fillStyle=k.hex; x.beginPath(); x.roundRect(FR?bx+10:bx+cw-56,cy+10,46,46,10); x.fill(); x.strokeStyle="rgba(0,0,0,.15)"; x.stroke();
+    const tx=FR?bx+68:bx+cw-68; x.font=F(700,21); x.fillStyle=INK; x.fillText(k.name||L("لون","Couleur"),tx,cy+30);
+    x.fillStyle=MUT; x.font=F(600,17); x.direction="ltr"; x.fillText((k.ref?k.ref+" · ":"")+k.hex.toUpperCase(),tx,cy+54); x.direction=FR?"ltr":"rtl"; });
+  if(!cols.length){ y+=34; T(L("لم تُسجل ألوان","Aucune couleur enregistrée"),0,y,F(600,22),MUT); y+=10; }
+  else y+=Math.ceil(Math.min(cols.length,6)/3)*78;
+
+  // ---- notes / files
+  const extra=[[L("ملفات التصميم","Fichiers"),(p.files||[]).map(f=>f.name).join("  ·  ")],[L("ملاحظات","Remarques"),p.notes]].filter(r=>r[1]);
+  y+=30;
+  extra.forEach(([k,v])=>{ if(y>H-130) return; y+=30; T(k+":",0,y,F(700,21),MUT);
+    x.font=F(600,21); const ln=wrapText(x,String(v).replace(/\n/g," "),W-2*M-220).slice(0,2); ln.forEach((l,i)=>T(l,200,y+i*32,F(600,21),INK)); y+=ln.length*32; });
+
+  // ---- footer
+  x.fillStyle=NAVY; x.fillRect(0,H-64,W,64); x.fillStyle="rgba(255,255,255,.85)"; x.font=F(600,20); x.textAlign="center"; x.direction="ltr"; x.fillText("Emballage To Go Library · emballagetogo.github.io",W/2,H-25);
   const fname="fiche-technique-"+safeName((c.name||"")+" - "+(p.name||""));
   let blob=null;
   try{ const jsPDF=await loadJsPdf(); const pdf=new jsPDF({unit:"mm",format:"a4"}); pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297); blob=pdf.output("blob"); }
