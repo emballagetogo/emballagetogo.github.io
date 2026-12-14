@@ -668,9 +668,9 @@ label.btn .ic,button .ic{pointer-events:none}
       <h3><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg>التصميم</h3>
       <div id="fileList" class="colors"></div>
       <div id="uploadBox" style="display:grid;gap:6px">
-        <div><label class="btn" for="f-files" id="filesLbl"><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg><span>رفع ملف التصميم (PDF · AI · DXF · EPS · SVG · CDR)</span></label>
-        <input id="f-files" type="file" accept=".ai,.pdf,.dxf,.svg,.eps,.cdr" multiple hidden></div>
-        <span class="hint" id="uploadHint">ننشئ معاينة تلقائياً من PDF و AI (المحفوظ مع خيار PDF Compatible) و DXF، ونستخرج الألوان. الحد 20 ميغا للملف.</span>
+        <div><label class="btn" for="f-files" id="filesLbl"><svg class="ic" aria-hidden="true"><use href="#i-design"/></svg><span>رفع ملف التصميم (PDF · JPG · PNG · AI · PSD · DXF · EPS · SVG · CDR)</span></label>
+        <input id="f-files" type="file" accept=".pdf,.ai,.jpg,.jpeg,.png,.webp,.tif,.tiff,.psd,.dxf,.svg,.eps,.cdr" multiple hidden></div>
+        <span class="hint" id="uploadHint">ننشئ معاينة تلقائياً من PDF و JPG و PNG و AI (المحفوظ مع خيار PDF Compatible) و DXF، ونستخرج الألوان من الصور. الحد 20 ميغا للملف.</span>
         <span class="busy" id="busy" role="status"></span>
       </div>
       <div class="suggest" id="suggest" hidden></div>
@@ -1333,7 +1333,7 @@ async function techSheet(c, p, shown){
 /* ---------- files: helpers ---------- */
 function extOf(n){ const m=/\.([a-z0-9]+)$/i.exec(n||""); return m?m[1].toLowerCase():""; }
 function fmtSize(b){ if(!b) return ""; return b>1048576 ? (b/1048576).toFixed(1)+" ميغا" : Math.max(1,Math.round(b/1024))+" كيلو"; }
-const KIND_HINT = {ai:"النسخة الأصلية للتعديل", pdf:"نسخة الطباعة", dxf:"قالب القص / CNC", svg:"شعاع (فيكتور)", eps:"شعاع EPS", cdr:"CorelDRAW"};
+const KIND_HINT = {jpg:"صورة التصميم", jpeg:"صورة التصميم", png:"صورة التصميم", webp:"صورة التصميم", psd:"ملف Photoshop", tif:"صورة TIFF", tiff:"صورة TIFF", ai:"النسخة الأصلية للتعديل", pdf:"نسخة الطباعة", dxf:"قالب القص / CNC", svg:"شعاع (فيكتور)", eps:"شعاع EPS", cdr:"CorelDRAW"};
 function filesHtml(c){
   const fs = c.files||[];
   if(!fs.length) return `<p class="hint" style="margin:0">لا توجد ملفات أصلية بعد. اضغط «تعديل» لرفع ملف AI أو PDF أو DXF.</p>`;
@@ -1692,8 +1692,6 @@ function extractColors(file){
 
 $("#f-files").addEventListener("change", async e=>{
   let files=[...e.target.files]; e.target.value="";
-  const raster=files.filter(f=>/^(jpe?g|png|webp|gif|heic)$/.test(extOf(f.name)));
-  if(raster.length){ toast("التصميم يكون PDF أو AI أو DXF… أما الصورة JPG/PNG فارفعها في «صورة المنتج»"); files=files.filter(f=>!raster.includes(f)); }
   if(!files.length || !assets) return;
   const busy=$("#busy"); const saveBtn=$("#prodSave"); saveBtn.disabled=true;
   const notes=[];
@@ -1706,7 +1704,7 @@ $("#f-files").addEventListener("change", async e=>{
         const cols = await extractColors(f); cols.forEach(h=>{ if(!suggestions.includes(h)) suggestions.push(h); });
         const r = await assets.upload(f);
         draftDesigns.push({asset:r.id, label:"", _preview:URL.createObjectURL(f)});
-        if(ext==="svg") draftFiles.push({asset:r.id, name:f.name, size:f.size, label:""});
+        draftFiles.push({asset:r.id, name:f.name, size:f.size, label:""});
         drawDesigns(); drawFiles(); drawSuggest();
         continue;
       }
