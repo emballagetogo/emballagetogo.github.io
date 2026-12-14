@@ -2017,8 +2017,7 @@ function renderSettings(){
       <p class="hint" style="margin:0">تظهر هذه المنتجات كاقتراحات عند إضافة منتج لزبون. كل منتج جديد يُحفظ هنا تلقائياً.</p>
       <form id="catForm" class="invform" novalidate>
         <input id="catName" placeholder="اسم المنتج: علبة بيتزا ميغا" aria-label="اسم المنتج">
-        <input id="catSize" placeholder="المقاس: 40×40×4 سم" aria-label="المقاس">
-        <input id="catBoard" placeholder="نوع الكرتون" aria-label="نوع الكرتون" style="grid-column:1/-1">
+        <input id="catSize" placeholder="المقاس: 33×33×3.5 سم" aria-label="المقاس" dir="ltr" inputmode="text" autocomplete="off">
         <button class="btn primary" type="submit">+ إضافة إلى الكتالوج</button>
       </form>
       <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>`).join("")}</div>
@@ -2134,9 +2133,9 @@ main.addEventListener("click", async e=>{
 main.addEventListener("submit", async e=>{
   if(e.target.id!=="catForm") return;
   e.preventDefault();
-  const name=$("#catName").value.trim(), size=$("#catSize").value.trim(), board=$("#catBoard").value.trim();
+  const name=$("#catName").value.trim(), size=$("#catSize").value.trim();
   if(!name){ toast("اكتب اسم المنتج"); return; }
-  const { error } = await sb.from("catalog").insert({ name, size, board });
+  const { error } = await sb.from("catalog").insert({ name, size });
   toast(error ? (/duplicate|unique/i.test(error.message)?"هذا المنتج موجود في الكتالوج":"تعذر الإضافة") : "أُضيف إلى الكتالوج");
   loadWorkers();
 });
@@ -2345,33 +2344,36 @@ $("#pSuggest").addEventListener("click", e=>{
   $("#pSuggest").hidden=true; drawSizeChips();
 });
 /* size (and cardboard) come automatically from the product catalog */
-function applyCat(x){ if(x.size) $("#p-size").value=x.size; if(x.board) setBoard(x.board); }
+function applyCat(x){ if(x.size){ $("#p-size").value=x.size; sizeTouched=false; } }
+let sizeTouched=false;
 function catMatches(){ const n=norm($("#p-name").value); return n ? (catalog||[]).filter(x=>norm(x.name)===n) : []; }
 function drawSizeChips(){
   const m=catMatches().filter(x=>x.size), box=$("#sizeChips");
   if(!canEdit() || m.length<2){ box.hidden=true; box.innerHTML=""; return; }
-  const cur=norm($("#p-size").value);
-  box.innerHTML = m.map(x=>`<button type="button" class="chip${norm(x.size)===cur?" on":""}" data-catsize="${esc(x.id)}">${esc(x.size)}</button>`).join("");
+  const cur=$("#p-size").value.trim();
+  box.innerHTML = m.map(x=>`<button type="button" class="chip${x.size.trim()===cur?" on":""}" data-catsize="${esc(x.id)}">${esc(x.size)}</button>`).join("");
   box.hidden=false;
 }
 function autoSize(){
   if(!canEdit()) return;
   const m=catMatches().filter(x=>x.size);
+  if(sizeTouched && $("#p-size").value.trim()){ drawSizeChips(); return; }
   if(m.length===1 && !$("#p-size").value.trim()) applyCat(m[0]);
-  if(m.length>1 && !m.some(x=>norm(x.size)===norm($("#p-size").value))) applyCat(m[0]);
+  if(m.length>1 && !m.some(x=>x.size.trim()===$("#p-size").value.trim())) applyCat(m[0]);
   drawSizeChips();
 }
 $("#p-name").addEventListener("input", ()=>{ if(catalog) autoSize(); });
 $("#p-name").addEventListener("change", async ()=>{ await loadCatalog(); autoSize(); });
-$("#p-size").addEventListener("input", drawSizeChips);
+$("#p-size").addEventListener("input", ()=>{ sizeTouched=true; drawSizeChips(); });
 $("#sizeChips").addEventListener("mousedown", e=>e.preventDefault());
 $("#sizeChips").addEventListener("click", e=>{ const b=e.target.closest("[data-catsize]"); if(!b) return; const x=(catalog||[]).find(c=>c.id===b.dataset.catsize); if(x) applyCat(x); drawSizeChips(); });
 async function learnProduct(name, size, board){
   if(!canUpload() || !name) return;
   await loadCatalog();
-  const exists=(catalog||[]).some(x=>norm(x.name)===norm(name) && norm(x.size)===norm(size));
+  const sz=String(size||"").trim().toLowerCase().replace(/\s+/g,"");
+  const exists=(catalog||[]).some(x=>norm(x.name)===norm(name) && String(x.size||"").trim().toLowerCase().replace(/\s+/g,"")===sz);
   if(exists) return;
-  const { data } = await sb.from("catalog").insert({ name, size, board }).select().single();
+  const { data } = await sb.from("catalog").insert({ name, size }).select().single();
   if(data) catalog.push(data);
 }
 
@@ -2381,7 +2383,7 @@ function openProduct(c, p){
   prodCtx={cid:c.id, pid:p?p.id:null};
   $("#prodTitle").textContent = p ? "تعديل: "+(p.name||"المنتج") : "منتج جديد — "+(c.name||"");
   $("#p-name").value = p ? (p.name||"") : "";
-  $("#p-size").value = p ? (p.size||"") : "";
+  $("#p-size").value = p ? (p.size||"") : ""; sizeTouched = !!(p && p.size);
   setBoard(p ? (p.board||"") : "");
   $("#sizeChips").hidden=true; if(p) loadCatalog().then(drawSizeChips);
   $("#p-notes").value = p ? (p.notes||"") : "";
