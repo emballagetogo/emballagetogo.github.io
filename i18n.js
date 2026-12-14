@@ -86,6 +86,10 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "ارفع الشعار PNG أو JPG أو SVG. الأفضل PNG بخلفية شفافة.": "Ajoutez le logo en PNG, JPG ou SVG. Idéalement PNG à fond transparent.",
+    "رفع الشعار PNG · JPG · SVG": "Ajouter le logo PNG · JPG · SVG",
+    "تنبيه: شعار JPG يكون بخلفية (غير شفاف). يُقبل، لكن PNG بخلفية شفافة أجمل.": "Remarque : un logo JPG a un fond (non transparent). Il est accepté, mais un PNG transparent est plus joli.",
+
     "يرى الزبائن، ويرفع ملفات التصميم وصورة المنتج، ويحدد الألوان. لا يضيف ولا يعدّل ولا يحذف أي شيء آخر، ولا يستطيع حذف تصميم أو صورة بعد رفعها.": "Voit les clients, ajoute les fichiers de design et la photo du produit, et définit les couleurs. N'ajoute, ne modifie et ne supprime rien d'autre, et ne peut pas supprimer un design ou une photo après l'ajout.",
     "رفع التصميم والصورة": "Ajouter design et photo",
     "يرى الزبائن ويرفع ملفات التصميم فقط. لا يضيف ولا يعدّل ولا يحذف أي شيء آخر، ولا يستطيع حذف تصميم بعد رفعه.": "Voit les clients et ajoute uniquement des fichiers de design. N'ajoute, ne modifie et ne supprime rien d'autre, et ne peut pas supprimer un design après l'avoir ajouté.",

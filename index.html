@@ -602,8 +602,8 @@ label.btn .ic,button .ic{pointer-events:none}
     <div class="fsec">
       <h3>الشعار (بدون خلفية)</h3>
       <div class="logorow" id="logoBox"></div>
-      <div id="logoUp"><label class="btn small" for="f-logo">رفع الشعار PNG أو SVG</label>
-        <input id="f-logo" type="file" accept=".png,.svg,.webp,image/png,image/svg+xml,image/webp" hidden></div>
+      <div id="logoUp"><label class="btn small" for="f-logo">رفع الشعار PNG · JPG · SVG</label>
+        <input id="f-logo" type="file" accept=".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp" hidden></div>
       <span class="warn" id="logoWarn"></span>
     </div>
 
@@ -1514,7 +1514,7 @@ function drawFiles(){
 }
 function drawLogo(){
   $("#logoBox").innerHTML = draftLogo ? `<div class="checker"><img src="${esc(draftLogo._preview||blobUrl(draftLogo.asset))}" alt="الشعار"></div>
-    <div><div class="fn" style="direction:ltr">${esc(draftLogo.name||"")}</div><button type="button" class="btn small" id="rmLogo">إزالة الشعار</button></div>` : `<p class="hint" style="margin:0">ارفع الشعار PNG بخلفية شفافة أو SVG.</p>`;
+    <div><div class="fn" style="direction:ltr">${esc(draftLogo.name||"")}</div><button type="button" class="btn small" id="rmLogo">إزالة الشعار</button></div>` : `<p class="hint" style="margin:0">ارفع الشعار PNG أو JPG أو SVG. الأفضل PNG بخلفية شفافة.</p>`;
 }
 $("#fileList").addEventListener("input", e=>{ const i=e.target.dataset.fi; if(i!=null) draftFiles[+i].label=e.target.value; });
 $("#fileList").addEventListener("click", e=>{ const r=e.target.closest("[data-rmf]"); if(r){ draftFiles.splice(+r.dataset.rmf,1); drawFiles(); } });
@@ -1740,20 +1740,24 @@ $("#f-logo").addEventListener("change", async e=>{
   if(!f || !assets) return;
   const warn=$("#logoWarn"); warn.textContent="";
   const ext=extOf(f.name);
-  if(ext!=="svg"){
+  const isJpg = /^(jpe?g)$/.test(ext) || f.type==="image/jpeg";
+  let note="";
+  if(isJpg) note="تنبيه: شعار JPG يكون بخلفية (غير شفاف). يُقبل، لكن PNG بخلفية شفافة أجمل.";
+  else if(ext!=="svg"){
     // check transparency
     const ok = await new Promise(res=>{ const u=URL.createObjectURL(f), im=new Image();
       im.onload=()=>{ try{ const cv=document.createElement("canvas"); cv.width=Math.min(200,im.width); cv.height=Math.max(1,Math.round(im.height*cv.width/im.width));
         const ctx=cv.getContext("2d"); ctx.drawImage(im,0,0,cv.width,cv.height); const px=ctx.getImageData(0,0,cv.width,cv.height).data;
         let t=0; for(let i=3;i<px.length;i+=4) if(px[i]<250) t++; res(t>px.length/4*0.02); }catch(x){ res(true); } URL.revokeObjectURL(u); };
       im.onerror=()=>{ URL.revokeObjectURL(u); res(true); }; im.src=u; });
-    if(!ok) warn.textContent = "تنبيه: هذا الشعار يبدو بخلفية غير شفافة. الأفضل PNG بخلفية شفافة أو SVG.";
+    if(!ok) note = "تنبيه: هذا الشعار يبدو بخلفية غير شفافة. الأفضل PNG بخلفية شفافة أو SVG.";
   }
   warn.textContent="جارٍ رفع الشعار…";
   try{
-    const r = await assets.upload(f);
-    draftLogo = {asset:r.id, name:f.name, _preview:URL.createObjectURL(f)};
-    if(warn.textContent==="جارٍ رفع الشعار…") warn.textContent="";
+    const up = isJpg ? await shrinkImage(f, 1000) : f;
+    const r = await assets.upload(up);
+    draftLogo = {asset:r.id, name:f.name, _preview:URL.createObjectURL(up)};
+    warn.textContent=note;
     drawLogo();
   }catch(err){ warn.textContent = "تعذر رفع الشعار. أعد المحاولة."; }
 });
