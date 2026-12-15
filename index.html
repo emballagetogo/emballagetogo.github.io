@@ -480,6 +480,13 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--mu
 .catrow span{color:var(--muted);font-weight:700;font-size:.85rem}
 .catrow button{border:0;background:none;color:#c0392b;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 .catrow button:hover{background:#fdecea}.catrow .ic{width:16px;height:16px}
+.comcard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:start}
+.comcard .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#2a93d6,#0f5f9b);color:#fff;font-weight:800;flex:none}
+.comcard .who{flex:1;display:grid;min-width:0}.comcard .who small{color:var(--muted);font-weight:700;font-size:.75rem}.comcard .who .ltr{color:var(--muted);font-weight:600;font-size:.88rem}
+.comcard .acts{display:flex;gap:6px}.comcard .acts a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.comcard .acts .call{background:linear-gradient(135deg,#2a93d6,#0f5f9b)}.comcard .acts .wa{background:linear-gradient(135deg,#25d366,#128c4a)}.comcard .acts .ic{width:19px;height:19px}
+.comnone{margin:8px 0 0;color:var(--muted);font-size:.85rem}
+.comseg{flex-wrap:wrap}
 .combtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(13,34,56,.06)}
 .combtn>span:nth-child(2){flex:1;text-align:start}.combtn .chev{color:var(--muted)}
 .sheetov{position:fixed;inset:0;z-index:80;background:rgba(5,20,38,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .18s ease}
@@ -621,6 +628,9 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--mu
           <div class="field" id="whSearchField"><input id="f-whq" autocomplete="off" placeholder="ابحث عن تاجر الجملة بالاسم أو الهاتف" aria-label="البحث عن تاجر الجملة">
             <div class="suggestbox" id="whSuggest" hidden></div></div>
         </div>
+      </div>
+      <div class="field full" id="comField" hidden><label>المسؤولة التجارية</label>
+        <div class="segmented comseg" id="comSeg" role="radiogroup" aria-label="المسؤولة التجارية"></div>
       </div>
       <div class="field"><label for="f-type">النشاط</label>
         <input id="f-type" list="types" placeholder="بيتزيريا، فاست فود، حلويات…">
@@ -883,7 +893,7 @@ const DIRECT_EXT = { includes: () => true }; // GitHub version: every format dow
 let currentImg = -1, clOpen = false;
 let showAll = false;
 let view = null; // null | "all" | "active" | "due"
-let fType = "", fWilaya = "", fSize = "";
+let fType = "", fWilaya = "", fSize = "", fCom = "";
 const STAGES = [["design","تصميم"],["approval","موافقة الزبون"],["cliche","صناعة الكليشي"],["print","طباعة"],["delivered","تم التسليم"]];
 const STAGE_NAME = Object.fromEntries(STAGES);
 const JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
@@ -1049,12 +1059,14 @@ function filtersHtml(){
   const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,"ar"));
   const types=uniq(clients.map(c=>c.type)), wils=uniq(clients.map(c=>c.wilaya)), sizes=uniq(clients.flatMap(sizesOf));
   const sel=(id,label,opts,val)=>`<label class="fsel"><span>${label}</span><select id="${id}"><option value="">الكل</option>${opts.map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
-  return `<div class="filters">${sel("flt-type","النشاط",types,fType)}${sel("flt-wil","الولاية",wils,fWilaya)}${sel("flt-size","المنتج",sizes,fSize)}</div>`;
+  const comSel = canSeeCom() && comTeam.length ? `<label class="fsel"><span>المسؤولة التجارية</span><select id="flt-com"><option value="">الكل</option>${comTeam.map(x=>`<option value="${esc(x.id)}"${x.id===fCom?" selected":""}>${esc(x.name)} (${clients.filter(c=>c.commercialId===x.id).length})</option>`).join("")}<option value="-"${fCom==="-"?" selected":""}>بدون مسؤولة (${clients.filter(c=>!c.commercialId).length})</option></select></label>` : "";
+  return `<div class="filters">${sel("flt-type","النشاط",types,fType)}${sel("flt-wil","الولاية",wils,fWilaya)}${sel("flt-size","المنتج",sizes,fSize)}${comSel}</div>`;
 }
 function passFilters(c){
   if(fType && c.type!==fType) return false;
   if(fWilaya && c.wilaya!==fWilaya) return false;
   if(fSize && !sizesOf(c).includes(fSize)) return false;
+  if(fCom && canSeeCom()){ if(fCom==="-" ? !!c.commercialId : c.commercialId!==fCom) return false; }
   return true;
 }
 main.addEventListener("change", e=>{
@@ -1062,6 +1074,7 @@ main.addEventListener("change", e=>{
   if(t.id==="flt-type"){ fType=t.value; render(); }
   else if(t.id==="flt-wil"){ fWilaya=t.value; render(); }
   else if(t.id==="flt-size"){ fSize=t.value; render(); }
+  else if(t.id==="flt-com"){ fCom=t.value; render(); }
 });
 
 function renderList(){
@@ -1190,7 +1203,7 @@ function renderDetail(c){
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
         ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
         ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg>الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>أضف موقع الزبون</button>`:"")}
-        ${commercials().length?`<button class="combtn" type="button" data-commercials="1"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span>اتصل بالقسم التجاري</span><svg class="ic chev" aria-hidden="true"><use href="#i-up"/></svg></button>`:""}
+        ${canSeeCom()?comCard(c):""}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
           ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
@@ -1533,6 +1546,7 @@ function openEdit(c){
   draftLogo = c && c.logo ? JSON.parse(JSON.stringify(c.logo)) : null;
   draftWh = c && c.source==="wholesale" ? (c.wholesalerId||null) : null;
   $("#f-whq").value=""; setSource(c && c.source==="wholesale" ? "wholesale" : "direct");
+  draftCom = c ? (c.commercialId||"") : ""; drawComSeg();
   $("#formErr").textContent = ""; $("#logoWarn").textContent = "";
   if(!assets) $("#logoUp").hidden = true;
   drawLogo();
@@ -1821,6 +1835,7 @@ $("#editForm").addEventListener("submit", async e=>{
   const data = {};
   F.forEach(k=>{ data[k] = $("#f-"+k).value.trim(); });
   data.wilaya = $("#f-wilaya").value; data.commune = $("#f-commune").value;
+  if(canSeeCom()) data.commercialId = draftCom || "";
   if(!data.name){ $("#formErr").textContent="اكتب اسم الزبون قبل الحفظ."; $("#f-name").focus(); return; }
   data.products = editing ? productsOf(editing.data) : [];
   if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «مباشر»."; return; }
@@ -2096,7 +2111,7 @@ function renderSettings(){
     <div class="panel">
       <button type="button" class="sectoggle" data-sec="com" aria-expanded="${openSec.has("com")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="st"><b>القسم التجاري</b><small>${comTeam.length} موظفة</small></span>${openSec.has("com")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
       ${openSec.has("com")?`<div class="secbody">
-      <p class="hint" style="margin:0">الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.</p>
+      <p class="hint" style="margin:0">الموظفات التجاريات. عند إضافة زبون أو تعديله تختار له واحدة منهن. لا يرى ذلك إلا المالك والمدير والمحرر.</p>
       <form id="comForm" class="invform" novalidate>
         <input id="comName" placeholder="اسم الموظفة" aria-label="اسم الموظفة">
         <input id="comPhone" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
@@ -2409,7 +2424,27 @@ function setBoard(v){
   document.querySelectorAll("#boardSeg .seg").forEach(b=>{ const on=b.dataset.board===v; b.classList.toggle("on",on); b.setAttribute("aria-checked",on); });
 }
 $("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
-/* ---------- commercial team (bottom sheet on the client page) ---------- */
+/* ---------- commercial in charge of each client (owner / admin / editor only) ---------- */
+let draftCom = "";
+function canSeeCom(){ return isAdmin() || ROLE==="editor"; }
+function comById(id){ return comTeam.find(x=>x.id===id) || null; }
+function drawComSeg(){
+  const show = canSeeCom() && comTeam.length>0;
+  $("#comField").hidden = !show; if(!show) return;
+  $("#comSeg").innerHTML = comTeam.map(x=>`<button type="button" class="seg${draftCom===x.id?" on":""}" data-com="${esc(x.id)}" role="radio" aria-checked="${draftCom===x.id}"><b>${esc(x.name)}</b></button>`).join("")
+    + `<button type="button" class="seg${!draftCom?" on":""}" data-com="" role="radio"><b>بدون</b></button>`;
+}
+$("#comSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-com]"); if(!b) return; draftCom=b.dataset.com; drawComSeg(); });
+function comCard(c){
+  const x=comById(c.commercialId);
+  if(!x) return comTeam.length ? `<p class="comnone">لم تُحدَّد مسؤولة تجارية لهذا الزبون.</p>` : "";
+  const n=x.phone2==="-" ? "" : waNum(x.phone2||x.phone);
+  const msg=encodeURIComponent("السلام عليكم، بخصوص الزبون: "+(c.name||""));
+  return `<div class="comcard"><span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
+    <span class="who"><small>المسؤولة التجارية</small><b>${esc(x.name)}</b>${x.phone?`<span class="ltr">${esc(x.phone)}</span>`:""}</span>
+    <span class="acts">${x.phone?`<a class="call" href="tel:${esc(String(x.phone).replace(/\s+/g,""))}" aria-label="اتصال"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></a>`:""}${n?`<a class="wa" href="https://wa.me/${esc(n)}?text=${msg}" target="_blank" rel="noopener" aria-label="واتساب"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>`:""}</span></div>`;
+}
+/* ---------- commercial team (bottom sheet, no longer used on the client page) ---------- */
 function commercials(){ return comTeam.filter(x=>x.name&&x.phone).map(x=>({id:x.id, name:x.name, phone:x.phone, wa: x.phone2==='-' ? '' : (x.phone2||x.phone)})); }
 function openCommercials(c){
   const list=commercials(); if(!list.length) return;
