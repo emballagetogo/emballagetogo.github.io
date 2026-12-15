@@ -468,6 +468,18 @@ h3 .ic{color:var(--brand);margin-inline-end:6px}
 label.btn .ic,button .ic{pointer-events:none}
 .comadmin{margin-top:10px}.comadmin .comrow small{display:inline}
 label.chk{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted)}
+.sectoggle{display:flex;align-items:center;gap:10px;width:100%;padding:2px 0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:start}
+.sectoggle .st{flex:1;display:grid}.sectoggle .st b{font-size:1.08rem}.sectoggle .st small{color:var(--muted);font-weight:600}
+.sectoggle>.ic{color:var(--muted);width:20px;height:20px}
+.secbody{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.catfilter{width:100%}
+.catrows{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.catrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
+.catrow:last-child{border-bottom:0}.catrow[hidden]{display:none}
+.catrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catrow span{color:var(--muted);font-weight:700;font-size:.85rem}
+.catrow button{border:0;background:none;color:#c0392b;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.catrow button:hover{background:#fdecea}.catrow .ic{width:16px;height:16px}
 .combtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(13,34,56,.06)}
 .combtn>span:nth-child(2){flex:1;text-align:start}.combtn .chev{color:var(--muted)}
 .sheetov{position:fixed;inset:0;z-index:80;background:rgba(5,20,38,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .18s ease}
@@ -2069,17 +2081,21 @@ function renderSettings(){
         : `<p class="hint" style="margin:0">لا توجد طلبات. عندما يسجّل عامل جديد من صفحة الدخول يظهر هنا.</p>`}
     </div>
     ${isAdmin()?`<div class="panel">
-      <div class="phead"><h3>كتالوج المنتجات (${(catalog||[]).length})</h3></div>
+      <button type="button" class="sectoggle" data-sec="cat" aria-expanded="${openSec.has("cat")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><span class="st"><b>كتالوج المنتجات</b><small>${(catalog||[]).length} منتج</small></span>${openSec.has("cat")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
+      ${openSec.has("cat")?`<div class="secbody">
       <p class="hint" style="margin:0">تظهر هذه المنتجات كاقتراحات عند إضافة منتج لزبون. كل منتج جديد يُحفظ هنا تلقائياً.</p>
       <form id="catForm" class="invform" novalidate>
         <input id="catName" placeholder="اسم المنتج: علبة بيتزا ميغا" aria-label="اسم المنتج">
         <input id="catSize" placeholder="المقاس: 33×33×3.5 سم" aria-label="المقاس" dir="ltr" inputmode="text" autocomplete="off">
         <button class="btn primary" type="submit">+ إضافة إلى الكتالوج</button>
       </form>
-      <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>`).join("")}</div>
+      ${(catalog||[]).length>6?`<input id="catFilter" class="catfilter" placeholder="بحث في الكتالوج…" aria-label="بحث في الكتالوج">`:""}
+      <div class="catrows">${(catalog||[]).map(x=>`<div class="catrow" data-cname="${esc(norm(x.name+" "+(x.size||"")))}"><b>${esc(x.name)}</b><span class="ltr">${esc(x.size||"—")}</span><button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>`).join("")}</div>
+      </div>`:""}
     </div>
     <div class="panel">
-      <div class="phead"><h3><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>القسم التجاري (${comTeam.length})</h3></div>
+      <button type="button" class="sectoggle" data-sec="com" aria-expanded="${openSec.has("com")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="st"><b>القسم التجاري</b><small>${comTeam.length} موظفة</small></span>${openSec.has("com")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
+      ${openSec.has("com")?`<div class="secbody">
       <p class="hint" style="margin:0">الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.</p>
       <form id="comForm" class="invform" novalidate>
         <input id="comName" placeholder="اسم الموظفة" aria-label="اسم الموظفة">
@@ -2091,6 +2107,7 @@ function renderSettings(){
       <div class="comadmin">${comTeam.map(x=>`<div class="comrow"><span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
         <span class="who"><b>${esc(x.name)}</b><span>${esc(x.phone||"")}</span>${x.phone2==="-"?`<small class="hint"> · بدون واتساب</small>`:x.phone2?`<small class="hint"> · واتساب: <bdi>${esc(x.phone2)}</bdi></small>`:`<small class="hint"> · واتساب على نفس الرقم</small>`}</span>
         <button class="btn small danger" type="button" data-delcom="${esc(x.id)}">حذف</button></div>`).join("")||`<p class="hint">لم تُضف أي موظفة بعد.</p>`}</div>
+      </div>`:""}
     </div>
     <div class="panel">
       <h3><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>كود الدخول للعمال</h3>
@@ -2250,6 +2267,7 @@ main.addEventListener("change", async e=>{
 
 /* ---------- wholesalers (تجار الجملة) ---------- */
 let wholesalers = [], comTeam = [];
+const openSec = new Set();
 const COM_MARK = "[[commercial]]";
 function canSeeWholesale(){ return ["viewer","driver","designer","editor","admin"].includes(ROLE); }
 async function loadWholesalers(){
@@ -2411,6 +2429,8 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("#comSheet")
   sh.addEventListener("touchend", e=>{ const dy=(e.changedTouches[0].clientY-(y0||0)); sh.style.transform=""; y0=null; if(dy>90) closeSheet(); });
 })();
 main.addEventListener("click", e=>{ if(e.target.closest("[data-commercials]")){ const c=(window.__curClient||null); if(c) openCommercials(c); } });
+main.addEventListener("click", e=>{ const t=e.target.closest("[data-sec]"); if(!t) return; const k=t.dataset.sec; openSec.has(k)?openSec.delete(k):openSec.add(k); render(); });
+main.addEventListener("input", e=>{ if(e.target.id!=="catFilter") return; const q=norm(e.target.value); document.querySelectorAll(".catrow").forEach(r=>{ r.hidden = !!q && !r.dataset.cname.includes(q); }); });
 main.addEventListener("change", e=>{ if(e.target.id==="comNoWa") $("#comWa").disabled=e.target.checked; });
 main.addEventListener("submit", async e=>{
   if(e.target.id!=="comForm") return; e.preventDefault();

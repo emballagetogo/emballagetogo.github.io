@@ -86,6 +86,8 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "كتالوج المنتجات": "Catalogue des produits",
+    "بحث في الكتالوج…": "Rechercher dans le catalogue…",
     "الاتصال بطيء… انتظر قليلاً أو أعد تحميل الصفحة.": "Connexion lente… patientez un peu ou rechargez la page.",
     "الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.": "Les commerciales affichées dans le bouton « Appeler le service commercial » de chaque fiche client.",
     "اسم الموظفة": "Nom de la commerciale",
@@ -539,6 +541,8 @@
   const RULES = [
     [/^كود (.+) جاهز:$/, "Code de $1 prêt :"],
     [/^القسم التجاري \((\d+)\)$/, "Service commercial ($1)"],
+    [/^(\d+) منتج$/, "$1 produit(s)"],
+    [/^(\d+) موظفة$/, "$1 commerciale(s)"],
     [/^اختر من تتصل بها بخصوص الزبون: (.+)$/, "Choisissez qui appeler au sujet du client : $1"],
     [/منذ (\d+) دقيقة/g, "il y a $1 min"],
     [/منذ (\d+) ساعة/g, "il y a $1 h"],
