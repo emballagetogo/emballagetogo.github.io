@@ -1203,7 +1203,7 @@ function renderDetail(c){
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
         ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
         ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg>الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>أضف موقع الزبون</button>`:"")}
-        ${canSeeCom()?comCard(c):""}
+        ${showsCom()?comCard(c):""}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
           ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
@@ -1835,7 +1835,7 @@ $("#editForm").addEventListener("submit", async e=>{
   const data = {};
   F.forEach(k=>{ data[k] = $("#f-"+k).value.trim(); });
   data.wilaya = $("#f-wilaya").value; data.commune = $("#f-commune").value;
-  if(canSeeCom()) data.commercialId = draftCom || "";
+  data.commercialId = canSeeCom() ? (draftCom || "") : (editing && editing.data.commercialId || "");
   if(!data.name){ $("#formErr").textContent="اكتب اسم الزبون قبل الحفظ."; $("#f-name").focus(); return; }
   data.products = editing ? productsOf(editing.data) : [];
   if(draftSource==="wholesale" && !draftWh){ $("#formErr").textContent="اختر تاجر الجملة، أو اختر «مباشر»."; return; }
@@ -2111,7 +2111,7 @@ function renderSettings(){
     <div class="panel">
       <button type="button" class="sectoggle" data-sec="com" aria-expanded="${openSec.has("com")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="st"><b>القسم التجاري</b><small>${comTeam.length} موظفة</small></span>${openSec.has("com")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
       ${openSec.has("com")?`<div class="secbody">
-      <p class="hint" style="margin:0">الموظفات التجاريات. عند إضافة زبون أو تعديله تختار له واحدة منهن. لا يرى ذلك إلا المالك والمدير والمحرر.</p>
+      <p class="hint" style="margin:0">الموظفات التجاريات. المالك والمدير يختاران لكل زبون مسؤولته، ويراها كل العمال في صفحة الزبون ليتصلوا بها عند أي مشكل.</p>
       <form id="comForm" class="invform" novalidate>
         <input id="comName" placeholder="اسم الموظفة" aria-label="اسم الموظفة">
         <input id="comPhone" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
@@ -2426,7 +2426,8 @@ function setBoard(v){
 $("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
 /* ---------- commercial in charge of each client (owner / admin / editor only) ---------- */
 let draftCom = "";
-function canSeeCom(){ return isAdmin() || ROLE==="editor"; }
+function canSeeCom(){ return isAdmin(); }            // choose the commercial + filter: owner and admins only
+function showsCom(){ return true; }                 // everyone sees who is in charge of the client
 function comById(id){ return comTeam.find(x=>x.id===id) || null; }
 function drawComSeg(){
   const show = canSeeCom() && comTeam.length>0;
@@ -2437,7 +2438,7 @@ function drawComSeg(){
 $("#comSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-com]"); if(!b) return; draftCom=b.dataset.com; drawComSeg(); });
 function comCard(c){
   const x=comById(c.commercialId);
-  if(!x) return comTeam.length ? `<p class="comnone">لم تُحدَّد مسؤولة تجارية لهذا الزبون.</p>` : "";
+  if(!x) return comTeam.length && canSeeCom() ? `<p class="comnone">لم تُحدَّد مسؤولة تجارية لهذا الزبون.</p>` : "";
   const n=x.phone2==="-" ? "" : waNum(x.phone2||x.phone);
   const msg=encodeURIComponent("السلام عليكم، بخصوص الزبون: "+(c.name||""));
   return `<div class="comcard"><span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
