@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Layout: light-blue glass app — gradient hero card with logo, stats and search; client cards below; floating "new client" pill at the bottom. */
 :root{
@@ -767,7 +767,14 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--mu
 (function(){
 "use strict";
 const C = window.ETG_CONFIG || {};
-const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, lock: async (name, timeout, fn) => await fn() } });
+/* fast start: last known profile + client list are kept on the phone and shown at once, then refreshed */
+const CACHE_ME="etg-me", CACHE_CLIENTS="etg-clients";
+function cacheGet(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+function cacheSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function cacheClear(){ try{ localStorage.removeItem(CACHE_ME); localStorage.removeItem(CACHE_CLIENTS); }catch(e){} }
+function storedUserId(){ try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)){ const v=JSON.parse(localStorage.getItem(k)); return v && v.user && v.user.id || null; } } }catch(e){} return null; }
+Object.assign(window,{cacheClear,cacheGet,cacheSet,storedUserId,CACHE_ME,CACHE_CLIENTS});
 window.sb = sb; window.TEAM_EMAIL = C.TEAM_EMAIL; window.ROLE = "none";
 const BUCKET = "files";
 window.blobUrl = id => id ? `${C.SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${String(id).split("/").map(encodeURIComponent).join("/")}` : "";
@@ -785,7 +792,11 @@ async function fetchAll(){
   const docs = data.filter(r=>!String(r.id).startsWith("_")).map(r=>({ id:r.id, exists:true, data:()=>r.data, metadata:{fromCache:false,hasPendingWrites:false} }));
   return { docs, size:docs.length, empty:!docs.length, metadata:{fromCache:false,hasPendingWrites:false}, docChanges:()=>[] };
 }
-async function broadcast(){ try{ const snap = await fetchAll(); listeners.forEach(l=>l.next(snap)); }catch(e){ listeners.forEach(l=>l.error&&l.error(e)); } }
+function snapOf(rows, fromCache){ const docs=rows.filter(r=>!String(r.id).startsWith("_")).map(r=>({ id:r.id, exists:true, data:()=>r.data, metadata:{fromCache,hasPendingWrites:false} }));
+  return { docs, size:docs.length, empty:!docs.length, metadata:{fromCache,hasPendingWrites:false}, docChanges:()=>[] }; }
+async function broadcast(){ try{ const snap = await fetchAll(); listeners.forEach(l=>l.next(snap));
+    cacheSet(CACHE_CLIENTS, { uid: storedUserId(), role: window.ROLE, rows: snap.docs.map(d=>({id:d.id, data:d.data()})) });
+  }catch(e){ listeners.forEach(l=>l.error&&l.error(e)); } }
 function scheduleRefetch(){ clearTimeout(refetchT); refetchT=setTimeout(broadcast, 250); }
 function ensureChannel(){
   if(channel) return;
@@ -807,7 +818,9 @@ const db = {
   collection(path){ return {
     path,
     doc(id){ return docRef(id || rid()); },
-    onSnapshot(next, error){ const l={next,error}; listeners.add(l); ensureChannel(); broadcast(); return ()=>listeners.delete(l); }
+    onSnapshot(next, error){ const l={next,error}; listeners.add(l);
+      const c=cacheGet(CACHE_CLIENTS); if(c && c.rows && c.uid===storedUserId() && c.role===window.ROLE){ try{ next(snapOf(c.rows,true)); }catch(e){} }
+      ensureChannel(); broadcast(); return ()=>listeners.delete(l); }
   }; },
   doc(path){ return docRef(path.split("/")[1]); }
 };
@@ -1881,8 +1894,15 @@ async function loadMe(){
   if(error) throw error;
   return data;
 }
-async function routeAccount(){
-  try{ me = await loadMe(); }catch(e){ message("تعذر الاتصال. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
+async function routeAccount(fromCache){
+  let fresh;
+  try{ fresh = await loadMe(); }catch(e){ if(fromCache) return; message("تعذر الاتصال. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
+  if(fromCache && fresh && JSON.stringify(fresh)===JSON.stringify(me)) return; // nothing changed
+  if(fromCache && fresh && fresh.role!==me.role){ cacheSet(CACHE_ME, fresh); location.reload(); return; }
+  me = fresh; if(me) cacheSet(CACHE_ME, me); else cacheClear();
+  applyMe();
+}
+function applyMe(){
   if(!me){ showLock(true); pane("authForm"); return; }
   ROLE = me.role;
   if(!me.full_name){ showLock(true); pane("profForm"); $("#pfName").focus(); return; }
@@ -1897,10 +1917,16 @@ async function routeAccount(){
   markAuthed(); render();
 }
 (async function initAccount(){
-  showLock(true); pane("msgPane"); $("#msgText").textContent="جارٍ التحميل…"; $("#msgLogout").hidden=true;
-  const { data } = await sb.auth.getSession();
+  const uid=storedUserId(), cm=cacheGet(CACHE_ME);
+  const quick = !inviteToken && uid && cm && cm.id===uid && !["pending","disabled"].includes(cm.role) && cm.full_name;
+  if(quick){ me=cm; applyMe(); }               // open instantly with what we know
+  else { showLock(true); pane("msgPane"); $("#msgText").textContent="جارٍ التحميل…"; $("#msgLogout").hidden=true; }
+  const slow=setTimeout(()=>{ if(!quick){ $("#msgText").textContent="الاتصال بطيء… انتظر قليلاً أو أعد تحميل الصفحة."; $("#msgLogout").hidden=false; } }, 7000);
+  let data=null; try{ ({ data } = await sb.auth.getSession()); }catch(e){}
+  clearTimeout(slow);
   $("#msgLogout").hidden=false;
-  if(data && data.session){ if(inviteToken){ inviteToken=null; history.replaceState(null,"",location.pathname); } routeAccount(); return; }
+  if(data && data.session){ if(inviteToken){ inviteToken=null; history.replaceState(null,"",location.pathname); } routeAccount(quick); return; }
+  if(quick){ cacheClear(); me=null; showLock(true); }
   pane("authForm"); let lm="code"; try{ lm=localStorage.getItem("etg-auth-mode")==="login"?"login":"code"; }catch(e){} setAuthMode(lm);
   if(inviteToken){
     setAuthMode("signup");
@@ -1990,7 +2016,7 @@ $("#pwForm").addEventListener("submit", async e=>{
 });
 $("#npwCancel").addEventListener("click", ()=>showLock(false));
 $("#changePw").addEventListener("click", ()=>{ showLock(true); pane("pwForm"); $("#npw").value=""; $("#npw2").value=""; $("#npwErr").textContent=""; $("#npw").focus(); });
-async function logout(){ try{ await sb.auth.signOut(); }catch(e){} location.hash=""; location.reload(); }
+async function logout(){ cacheClear(); try{ await sb.auth.signOut(); }catch(e){} location.hash=""; location.reload(); }
 $("#lockNow").addEventListener("click", logout);
 $("#msgLogout").addEventListener("click", logout);
 $("#settingsBtn").addEventListener("click", ()=>{ location.hash="settings"; });

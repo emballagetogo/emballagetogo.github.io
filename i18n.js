@@ -86,6 +86,7 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "الاتصال بطيء… انتظر قليلاً أو أعد تحميل الصفحة.": "Connexion lente… patientez un peu ou rechargez la page.",
     "الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.": "Les commerciales affichées dans le bouton « Appeler le service commercial » de chaque fiche client.",
     "اسم الموظفة": "Nom de la commerciale",
     "رقم الهاتف": "Téléphone",
