@@ -86,6 +86,8 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "الكود جاهز · اضغط لعرضه": "Code prêt · touchez pour l'afficher",
+    "لم يُنشأ بعد": "Pas encore créé",
     "كتالوج المنتجات": "Catalogue des produits",
     "بحث في الكتالوج…": "Rechercher dans le catalogue…",
     "الاتصال بطيء… انتظر قليلاً أو أعد تحميل الصفحة.": "Connexion lente… patientez un peu ou rechargez la page.",

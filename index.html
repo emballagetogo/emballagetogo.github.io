@@ -2110,12 +2110,14 @@ function renderSettings(){
       </div>`:""}
     </div>
     <div class="panel">
-      <h3><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>كود الدخول للعمال</h3>
+      <button type="button" class="sectoggle" data-sec="code" aria-expanded="${openSec.has("code")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg></span><span class="st"><b>كود الدخول للعمال</b><small>${sharedCode===null?"…":sharedCode&&sharedCode.code?"الكود جاهز · اضغط لعرضه":"لم يُنشأ بعد"}</small></span>${openSec.has("code")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
+      ${openSec.has("code")?`<div class="secbody">
       <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به دون إيميل أو كلمة سر، ويشاهدون الزبائن فقط دون أي تعديل.</p>
       ${sharedCode===null?`<p class="hint">جارٍ التحميل…</p>`:sharedCode&&sharedCode.code?`<div class="codebig">${esc(fmtCode(sharedCode.code))}</div>
         <div class="factions">${codeButtons(sharedCode.code)}<button class="btn small danger" type="button" id="newShared">تغيير الكود</button></div>
         <span class="hint">عند تغيير الكود يخرج كل من دخل بالكود القديم، ويدخلون بالكود الجديد.</span>`
       :`<div class="factions"><button class="btn primary" type="button" id="newShared">إنشاء الكود</button></div>`}
+      </div>`:""}
     </div>
     <div class="panel">
       <h3>إضافة مصمم أو محرر أو مدير (بالإيميل)</h3>
