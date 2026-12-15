@@ -816,7 +816,8 @@ async function fetchAll(){
 }
 function snapOf(rows, fromCache){ const docs=rows.filter(r=>!String(r.id).startsWith("_")).map(r=>({ id:r.id, exists:true, data:()=>r.data, metadata:{fromCache,hasPendingWrites:false} }));
   return { docs, size:docs.length, empty:!docs.length, metadata:{fromCache,hasPendingWrites:false}, docChanges:()=>[] }; }
-async function broadcast(){ try{ const snap = await fetchAll(); listeners.forEach(l=>l.next(snap));
+async function fetchAllRetry(){ try{ return await fetchAll(); }catch(e){ await new Promise(r=>setTimeout(r,1500)); return await fetchAll(); } }
+async function broadcast(){ try{ const snap = await fetchAllRetry(); listeners.forEach(l=>l.next(snap));
     cacheSet(CACHE_CLIENTS, { uid: storedUserId(), role: window.ROLE, rows: snap.docs.map(d=>({id:d.id, data:d.data()})) });
   }catch(e){ listeners.forEach(l=>l.error&&l.error(e)); } }
 function scheduleRefetch(){ clearTimeout(refetchT); refetchT=setTimeout(broadcast, 250); }
@@ -948,7 +949,7 @@ function boxSvg(c){
   try{ assets = await claude.use("assets"); }catch(e){ assets = null; }
   try{ downloads = await claude.use("downloads"); }catch(e){ downloads = null; }
   loadTimer = setTimeout(()=>{ if(state==="loading"){ state="offline"; render(); } }, 10000);
-  try{ await loadWholesalers(); }catch(e){}
+  loadWholesalers().then(()=>render()).catch(()=>{});   // in parallel with the client list
   db.collection("clients").onSnapshot(snap=>{
     clients = snap.docs.map(d=>Object.assign({id:d.id}, d.data()));
     if(!snap.metadata.fromCache){ clearTimeout(loadTimer); state="ready"; }
@@ -2657,6 +2658,9 @@ $("#delYes").addEventListener("click", async ()=>{
   catch(err){ closeDel(); toast("تعذر الحذف الآن"); }
 });
 })();
+</script>
+<script>
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){ window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 </script>
 </body>
 </html>
