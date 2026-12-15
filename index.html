@@ -2080,7 +2080,8 @@ function renderSettings(){
   if(isAdmin() && sharedCode===undefined){ sharedCode=null; loadSharedCode(); }
   const roleSel = w => w.is_owner ? `<span class="rolechip r-admin">المالك</span>` : w.id===me.id ? `<span class="rolechip r-admin">المدير (أنت)</span>` :
     `<select class="rolesel" data-wid="${esc(w.id)}" aria-label="دور ${esc(w.full_name||w.email)}">${roleOptions([...MEMBER_ROLES,"admin","disabled"], w.role)}</select>
-     ${MEMBER_ROLES.includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}`;
+     ${MEMBER_ROLES.includes(w.role)?`<label class="apchk"><input type="checkbox" data-canapp="${esc(w.id)}"${w.can_approve?" checked":""}> يقبل طلبات الانضمام</label>`:""}
+     ${w.role==="editor"?`<label class="apchk"><input type="checkbox" data-comperm="${esc(w.id)}"${comPerm.has(w.id)?" checked":""}> يحدد المسؤولة التجارية</label>`:""}`;
   const card = (w, actions) => `<div class="wrow">
       <div class="wmain"><b>${esc(w.full_name||"(بدون اسم)")}</b><span class="ltr">${esc(w.email)}</span>
       <span class="wsub">${[w.job, w.phone].filter(Boolean).map(esc).join(" · ")}</span></div>
@@ -2111,7 +2112,7 @@ function renderSettings(){
     <div class="panel">
       <button type="button" class="sectoggle" data-sec="com" aria-expanded="${openSec.has("com")}"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="st"><b>القسم التجاري</b><small>${comTeam.length} موظفة</small></span>${openSec.has("com")?'<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>'}</button>
       ${openSec.has("com")?`<div class="secbody">
-      <p class="hint" style="margin:0">الموظفات التجاريات. المالك والمدير يختاران لكل زبون مسؤولته، ويراها كل العمال في صفحة الزبون ليتصلوا بها عند أي مشكل.</p>
+      <p class="hint" style="margin:0">الموظفات التجاريات. المالك والمدير، ومن تمنحه الصلاحية من المحررين، يختارون لكل زبون مسؤولته، ويراها كل العمال في صفحة الزبون ليتصلوا بها عند أي مشكل.</p>
       <form id="comForm" class="invform" novalidate>
         <input id="comName" placeholder="اسم الموظفة" aria-label="اسم الموظفة">
         <input id="comPhone" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
@@ -2273,6 +2274,14 @@ main.addEventListener("click", async e=>{
 main.addEventListener("change", async e=>{
   const t=e.target; if(location.hash!=="#settings") return;
   if(t.dataset.wid){ setRole(t.dataset.wid, t.value); return; }
+  if(t.dataset.comperm){
+    const ids=new Set(comPerm); t.checked ? ids.add(t.dataset.comperm) : ids.delete(t.dataset.comperm);
+    const phone=[...ids].join(",");
+    const res = comPermRow ? await sb.from("wholesalers").update({ phone }).eq("id", comPermRow.id)
+                           : await sb.from("wholesalers").insert({ name:"—", phone, notes: COM_PERM });
+    toast(res.error ? "تعذر الحفظ" : (t.checked ? "أصبح يحدد المسؤولة التجارية" : "أُلغيت الصلاحية"));
+    await loadWholesalers(); render(); return;
+  }
   if(t.dataset.canapp){
     const { error } = await sb.from("profiles").update({ can_approve: t.checked }).eq("id", t.dataset.canapp);
     toast(error ? "تعذر الحفظ" : (t.checked ? "أصبح يقبل طلبات الانضمام" : "أُلغيت صلاحية قبول الطلبات"));
@@ -2285,7 +2294,8 @@ main.addEventListener("change", async e=>{
 /* ---------- wholesalers (تجار الجملة) ---------- */
 let wholesalers = [], comTeam = [];
 const openSec = new Set();
-const COM_MARK = "[[commercial]]";
+const COM_MARK = "[[commercial]]", COM_PERM = "[[commercial-perm]]";
+let comPermRow = null, comPerm = new Set();
 function canSeeWholesale(){ return ["viewer","driver","designer","editor","admin"].includes(ROLE); }
 async function loadWholesalers(){
   if(!canSeeWholesale()) { wholesalers=[]; return; }
@@ -2293,7 +2303,9 @@ async function loadWholesalers(){
   const rows = data || [];
   // the commercial team is kept in the same table, marked in "notes"
   comTeam = rows.filter(r=>r.notes===COM_MARK);
-  wholesalers = rows.filter(r=>r.notes!==COM_MARK).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
+  comPermRow = rows.find(r=>r.notes===COM_PERM) || null;
+  comPerm = new Set(String(comPermRow&&comPermRow.phone||"").split(",").filter(Boolean));
+  wholesalers = rows.filter(r=>r.notes!==COM_MARK && r.notes!==COM_PERM).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
 }
 function whOf(c){ return c && c.source==="wholesale" && c.wholesalerId ? wholesalers.find(w=>w.id===c.wholesalerId) : null; }
 function whClients(w){ return clients.filter(c=>c.source==="wholesale" && c.wholesalerId===w.id); }
@@ -2426,7 +2438,7 @@ function setBoard(v){
 $("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
 /* ---------- commercial in charge of each client (owner / admin / editor only) ---------- */
 let draftCom = "";
-function canSeeCom(){ return isAdmin(); }            // choose the commercial + filter: owner and admins only
+function canSeeCom(){ return isAdmin() || (ROLE==="editor" && me && comPerm.has(me.id)); }            // choose the commercial + filter: owner and admins only
 function showsCom(){ return true; }                 // everyone sees who is in charge of the client
 function comById(id){ return comTeam.find(x=>x.id===id) || null; }
 function drawComSeg(){
