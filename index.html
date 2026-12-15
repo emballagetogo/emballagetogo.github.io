@@ -466,6 +466,8 @@ h3 .ic{color:var(--brand);margin-inline-end:6px}
 .sw-brown{background:#b07a45}.sw-white{background:#fff}
 .whchip .ic{width:15px;height:15px}
 label.btn .ic,button .ic{pointer-events:none}
+.comadmin{margin-top:10px}.comadmin .comrow small{display:inline}
+label.chk{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted)}
 .combtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(13,34,56,.06)}
 .combtn>span:nth-child(2){flex:1;text-align:start}.combtn .chev{color:var(--muted)}
 .sheetov{position:fixed;inset:0;z-index:80;background:rgba(5,20,38,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .18s ease}
@@ -2051,6 +2053,20 @@ function renderSettings(){
       <div class="catlist">${(catalog||[]).map(x=>`<span class="catchip">${esc(x.name)}${x.size?` · ${esc(x.size)}`:""}<button type="button" data-delcat="${esc(x.id)}" aria-label="حذف ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>`).join("")}</div>
     </div>
     <div class="panel">
+      <div class="phead"><h3><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>القسم التجاري (${comTeam.length})</h3></div>
+      <p class="hint" style="margin:0">الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.</p>
+      <form id="comForm" class="invform" novalidate>
+        <input id="comName" placeholder="اسم الموظفة" aria-label="اسم الموظفة">
+        <input id="comPhone" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
+        <input id="comWa" inputmode="tel" dir="ltr" placeholder="رقم واتساب (إن كان مختلفاً)" aria-label="رقم واتساب">
+        <label class="chk"><input type="checkbox" id="comNoWa"> بدون واتساب</label>
+        <button class="btn primary" type="submit" id="comBtn">+ إضافة موظفة</button>
+      </form>
+      <div class="comadmin">${comTeam.map(x=>`<div class="comrow"><span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
+        <span class="who"><b>${esc(x.name)}</b><span>${esc(x.phone||"")}</span>${x.phone2==="-"?`<small class="hint"> · بدون واتساب</small>`:x.phone2?`<small class="hint"> · واتساب: <bdi>${esc(x.phone2)}</bdi></small>`:`<small class="hint"> · واتساب على نفس الرقم</small>`}</span>
+        <button class="btn small danger" type="button" data-delcom="${esc(x.id)}">حذف</button></div>`).join("")||`<p class="hint">لم تُضف أي موظفة بعد.</p>`}</div>
+    </div>
+    <div class="panel">
       <h3><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>كود الدخول للعمال</h3>
       <p class="hint" style="margin:0">كود واحد لكل العمال ما عدا المدير والمحرر والمصمم. يدخلون به دون إيميل أو كلمة سر، ويشاهدون الزبائن فقط دون أي تعديل.</p>
       ${sharedCode===null?`<p class="hint">جارٍ التحميل…</p>`:sharedCode&&sharedCode.code?`<div class="codebig">${esc(fmtCode(sharedCode.code))}</div>
@@ -2207,12 +2223,16 @@ main.addEventListener("change", async e=>{
 
 
 /* ---------- wholesalers (تجار الجملة) ---------- */
-let wholesalers = [];
+let wholesalers = [], comTeam = [];
+const COM_MARK = "[[commercial]]";
 function canSeeWholesale(){ return ["viewer","driver","designer","editor","admin"].includes(ROLE); }
 async function loadWholesalers(){
   if(!canSeeWholesale()) { wholesalers=[]; return; }
   const { data } = await sb.from("wholesalers").select("*").order("name");
-  wholesalers = data || [];
+  const rows = data || [];
+  // the commercial team is kept in the same table, marked in "notes"
+  comTeam = rows.filter(r=>r.notes===COM_MARK);
+  wholesalers = rows.filter(r=>r.notes!==COM_MARK).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
 }
 function whOf(c){ return c && c.source==="wholesale" && c.wholesalerId ? wholesalers.find(w=>w.id===c.wholesalerId) : null; }
 function whClients(w){ return clients.filter(c=>c.source==="wholesale" && c.wholesalerId===w.id); }
@@ -2344,16 +2364,16 @@ function setBoard(v){
 }
 $("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
 /* ---------- commercial team (bottom sheet on the client page) ---------- */
-function commercials(){ return ((window.ETG_CONFIG||{}).COMMERCIALS||[]).filter(x=>x&&x.name&&x.phone); }
+function commercials(){ return comTeam.filter(x=>x.name&&x.phone).map(x=>({id:x.id, name:x.name, phone:x.phone, wa: x.phone2==='-' ? '' : (x.phone2||x.phone)})); }
 function openCommercials(c){
   const list=commercials(); if(!list.length) return;
   $("#comSub").textContent = "اختر من تتصل بها بخصوص الزبون: "+(c.name||"");
   const msg=encodeURIComponent("السلام عليكم، بخصوص الزبون: "+(c.name||"")+(c.wilaya?" ("+c.wilaya+")":""));
-  $("#comList").innerHTML = list.map(x=>{ const n=waNum(x.phone||""); return `<div class="comrow">
+  $("#comList").innerHTML = list.map(x=>{ const n=x.wa?waNum(x.wa):""; return `<div class="comrow">
     <span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
     <span class="who"><b>${esc(x.name)}</b>${x.phone?`<span>${esc(x.phone)}</span>`:""}</span>
     <span class="acts">${x.phone?`<a class="call" href="tel:${esc(String(x.phone).replace(/\s+/g,""))}" aria-label="اتصال بـ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></a>
-      <a class="wa" href="https://wa.me/${esc(n)}?text=${msg}" target="_blank" rel="noopener" aria-label="واتساب ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>`:""}</span></div>`; }).join("");
+      ${n?`<a class="wa" href="https://wa.me/${esc(n)}?text=${msg}" target="_blank" rel="noopener" aria-label="واتساب ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>`:""}`:""}</span></div>`; }).join("");
   $("#comSheet").hidden=false;
 }
 function closeSheet(){ $("#comSheet").hidden=true; }
@@ -2365,6 +2385,25 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("#comSheet")
   sh.addEventListener("touchend", e=>{ const dy=(e.changedTouches[0].clientY-(y0||0)); sh.style.transform=""; y0=null; if(dy>90) closeSheet(); });
 })();
 main.addEventListener("click", e=>{ if(e.target.closest("[data-commercials]")){ const c=(window.__curClient||null); if(c) openCommercials(c); } });
+main.addEventListener("change", e=>{ if(e.target.id==="comNoWa") $("#comWa").disabled=e.target.checked; });
+main.addEventListener("submit", async e=>{
+  if(e.target.id!=="comForm") return; e.preventDefault();
+  const name=$("#comName").value.trim(), phone=$("#comPhone").value.trim(), noWa=$("#comNoWa").checked, wa=$("#comWa").value.trim();
+  if(name.length<2){ toast("اكتب اسم الموظفة"); $("#comName").focus(); return; }
+  if(digits(phone).length<9){ toast("اكتب رقم هاتف صحيح"); $("#comPhone").focus(); return; }
+  $("#comBtn").disabled=true;
+  const { error } = await sb.from("wholesalers").insert({ name, phone, phone2: noWa ? "-" : wa, notes: COM_MARK });
+  $("#comBtn").disabled=false;
+  if(error){ toast("تعذر الإضافة"); return; }
+  toast("أُضيفت الموظفة"); await loadWholesalers(); render();
+});
+main.addEventListener("click", async e=>{
+  if(location.hash!=="#settings") return;
+  const b=e.target.closest("[data-delcom]"); if(!b) return;
+  if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="اضغط للتأكيد"; return; }
+  const { error } = await sb.from("wholesalers").delete().eq("id", b.dataset.delcom);
+  toast(error?"تعذر الحذف":"حُذفت الموظفة"); await loadWholesalers(); render();
+});
 /* ---------- product catalog ---------- */
 let catalog = null;
 async function loadCatalog(force){

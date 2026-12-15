@@ -86,6 +86,19 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "الموظفات اللواتي يظهرن في زر «اتصل بالقسم التجاري» في صفحة كل زبون.": "Les commerciales affichées dans le bouton « Appeler le service commercial » de chaque fiche client.",
+    "اسم الموظفة": "Nom de la commerciale",
+    "رقم الهاتف": "Téléphone",
+    "رقم واتساب (إن كان مختلفاً)": "Numéro WhatsApp (s'il est différent)",
+    "بدون واتساب": "Sans WhatsApp",
+    "+ إضافة موظفة": "+ Ajouter une commerciale",
+    "لم تُضف أي موظفة بعد.": "Aucune commerciale ajoutée.",
+    "واتساب على نفس الرقم": "WhatsApp sur le même numéro",
+    "اكتب اسم الموظفة": "Écrivez le nom de la commerciale",
+    "اكتب رقم هاتف صحيح": "Écrivez un numéro valide",
+    "أُضيفت الموظفة": "Commerciale ajoutée",
+    "حُذفت الموظفة": "Commerciale supprimée",
+
     "اتصل بالقسم التجاري": "Appeler le service commercial",
     "القسم التجاري": "Service commercial",
     "إغلاق": "Fermer",
@@ -524,6 +537,7 @@
   // dynamic sentences (numbers, names)
   const RULES = [
     [/^كود (.+) جاهز:$/, "Code de $1 prêt :"],
+    [/^القسم التجاري \((\d+)\)$/, "Service commercial ($1)"],
     [/^اختر من تتصل بها بخصوص الزبون: (.+)$/, "Choisissez qui appeler au sujet du client : $1"],
     [/منذ (\d+) دقيقة/g, "il y a $1 min"],
     [/منذ (\d+) ساعة/g, "il y a $1 h"],
