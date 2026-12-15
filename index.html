@@ -2119,10 +2119,12 @@ function renderSettings(){
         <input id="comPhone" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
         <input id="comWa" inputmode="tel" dir="ltr" placeholder="رقم واتساب (إن كان مختلفاً)" aria-label="رقم واتساب">
         <label class="chk"><input type="checkbox" id="comNoWa"> بدون واتساب</label>
-        <button class="btn primary" type="submit" id="comBtn">+ إضافة موظفة</button>
+        <button class="btn primary" type="submit" id="comBtn">${editCom?"حفظ التعديل":"+ إضافة موظفة"}</button>
+        ${editCom?`<button class="btn" type="button" id="comCancel">إلغاء التعديل</button>`:""}
       </form>
       <div class="comadmin">${comTeam.map(x=>`<div class="comrow"><span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
         <span class="who"><b>${esc(x.name)}</b><span>${esc(x.phone||"")}</span>${x.phone2==="-"?`<small class="hint"> · بدون واتساب</small>`:x.phone2?`<small class="hint"> · واتساب: <bdi>${esc(x.phone2)}</bdi></small>`:`<small class="hint"> · واتساب على نفس الرقم</small>`}</span>
+        <button class="btn small" type="button" data-editcom="${esc(x.id)}">تعديل</button>
         <button class="btn small danger" type="button" data-delcom="${esc(x.id)}">حذف</button></div>`).join("")||`<p class="hint">لم تُضف أي موظفة بعد.</p>`}</div>
       </div>`:""}
     </div>
@@ -2296,7 +2298,7 @@ main.addEventListener("change", async e=>{
 let wholesalers = [], comTeam = [];
 const openSec = new Set();
 const COM_MARK = "[[commercial]]", COM_PERM = "[[commercial-perm]]";
-let comPermRow = null, comPerm = new Set();
+let comPermRow = null, comPerm = new Set(), editCom = null;
 function canSeeWholesale(){ return ["viewer","driver","designer","editor","admin"].includes(ROLE); }
 async function loadWholesalers(){
   if(!canSeeWholesale()) { wholesalers=[]; return; }
@@ -2489,13 +2491,20 @@ main.addEventListener("submit", async e=>{
   if(name.length<2){ toast("اكتب اسم الموظفة"); $("#comName").focus(); return; }
   if(digits(phone).length<9){ toast("اكتب رقم هاتف صحيح"); $("#comPhone").focus(); return; }
   $("#comBtn").disabled=true;
-  const { error } = await sb.from("wholesalers").insert({ name, phone, phone2: noWa ? "-" : wa, notes: COM_MARK });
+  const row={ name, phone, phone2: noWa ? "-" : wa, notes: COM_MARK };
+  const { error } = editCom ? await sb.from("wholesalers").update(row).eq("id", editCom) : await sb.from("wholesalers").insert(row);
   $("#comBtn").disabled=false;
-  if(error){ toast("تعذر الإضافة"); return; }
-  toast("أُضيفت الموظفة"); await loadWholesalers(); render();
+  if(error){ toast(editCom?"تعذر الحفظ":"تعذر الإضافة"); return; }
+  toast(editCom?"حُفظ التعديل":"أُضيفت الموظفة"); editCom=null; await loadWholesalers(); render();
 });
 main.addEventListener("click", async e=>{
   if(location.hash!=="#settings") return;
+  if(e.target.closest("#comCancel")){ editCom=null; render(); return; }
+  const ed=e.target.closest("[data-editcom]");
+  if(ed){ const x=comTeam.find(c=>c.id===ed.dataset.editcom); if(!x) return; editCom=x.id; render();
+    $("#comName").value=x.name||""; $("#comPhone").value=x.phone||"";
+    $("#comNoWa").checked = x.phone2==="-"; $("#comWa").value = x.phone2==="-" ? "" : (x.phone2||""); $("#comWa").disabled = x.phone2==="-";
+    $("#comForm").scrollIntoView({block:"center",behavior:"smooth"}); $("#comName").focus(); return; }
   const b=e.target.closest("[data-delcom]"); if(!b) return;
   if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="اضغط للتأكيد"; return; }
   const { error } = await sb.from("wholesalers").delete().eq("id", b.dataset.delcom);

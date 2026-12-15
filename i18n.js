@@ -86,6 +86,10 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "حفظ التعديل": "Enregistrer",
+    "إلغاء التعديل": "Annuler la modification",
+    "حُفظ التعديل": "Modification enregistrée",
+
     "الموظفات التجاريات. المالك والمدير، ومن تمنحه الصلاحية من المحررين، يختارون لكل زبون مسؤولته، ويراها كل العمال في صفحة الزبون ليتصلوا بها عند أي مشكل.": "Les commerciales. Le propriétaire, l'administrateur et les éditeurs autorisés choisissent la responsable de chaque client ; tous les employés la voient sur la fiche client pour l'appeler en cas de problème.",
     "يحدد المسؤولة التجارية": "Choisit la commerciale responsable",
     "أصبح يحدد المسؤولة التجارية": "Peut maintenant choisir la commerciale",
