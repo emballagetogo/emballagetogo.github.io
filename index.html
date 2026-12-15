@@ -807,10 +807,22 @@ function err(e){ const m = (e && (e.message||e.code)) || ""; return { code: /per
 function rid(){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; let s=""; const r=crypto.getRandomValues(new Uint8Array(20)); r.forEach(x=>s+=a[x%36]); return s; }
 
 const listeners = new Set(); let channel=null, refetchT=null;
+/* speed check: open the site with ?debug to see where the time goes */
+const DBG = /[?&]debug/.test(location.search) || (()=>{ try{ return localStorage.getItem("etg-debug")==="1"; }catch(e){ return false; } })();
+try{ if(/[?&]debug=0/.test(location.search)) localStorage.removeItem("etg-debug"); else if(/[?&]debug/.test(location.search)) localStorage.setItem("etg-debug","1"); }catch(e){}
+const T0 = performance.now(); window.__dbg = [];
+function mark(label){ if(!DBG) return; window.__dbg.push(label+": "+((performance.now()-T0)/1000).toFixed(2)+" s");
+  let box=document.getElementById("dbgbox"); if(!box){ box=document.createElement("pre"); box.id="dbgbox"; box.setAttribute("data-no-tr","");
+    box.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9999;background:rgba(0,0,0,.8);color:#0f0;font:12px/1.4 monospace;padding:8px 10px;border-radius:10px;max-width:70vw;white-space:pre-wrap;direction:ltr;text-align:left"; (document.body||document.documentElement).appendChild(box); }
+  box.textContent=window.__dbg.join("\n"); }
+window.mark=mark;
+mark("script");
 async function fetchAll(){
   const fn = window.ROLE==="driver" ? "driver_clients" : window.ROLE==="operator" ? "operator_clients" : null;
+  mark("clients: request");
   const { data, error } = fn ? await sb.rpc(fn) : await sb.from("clients").select("id,data").order("id");
-  if(error) throw err(error);
+  if(DBG && data){ const kb=Math.round(JSON.stringify(data).length/1024); mark("clients: received "+data.length+" rows, "+kb+" KB"); }
+  if(error){ mark("clients: error "+(error.message||"")); throw err(error); }
   const docs = data.filter(r=>!String(r.id).startsWith("_")).map(r=>({ id:r.id, exists:true, data:()=>r.data, metadata:{fromCache:false,hasPendingWrites:false} }));
   return { docs, size:docs.length, empty:!docs.length, metadata:{fromCache:false,hasPendingWrites:false}, docChanges:()=>[] };
 }
@@ -952,6 +964,7 @@ function boxSvg(c){
   loadWholesalers().then(()=>render()).catch(()=>{});   // in parallel with the client list
   db.collection("clients").onSnapshot(snap=>{
     clients = snap.docs.map(d=>Object.assign({id:d.id}, d.data()));
+    window.mark && window.mark(snap.metadata.fromCache ? "clients shown (saved copy: "+clients.length+")" : "clients shown (fresh: "+clients.length+")");
     if(!snap.metadata.fromCache){ clearTimeout(loadTimer); state="ready"; }
     else if(state==="loading" && clients.length){ state="ready"; }
     render();
@@ -1950,7 +1963,9 @@ function applyMe(){
   if(quick){ me=cm; applyMe(); }               // open instantly with what we know
   else { showLock(true); pane("msgPane"); $("#msgText").textContent="جارٍ التحميل…"; $("#msgLogout").hidden=true; }
   const slow=setTimeout(()=>{ if(!quick){ $("#msgText").textContent="الاتصال بطيء… انتظر قليلاً أو أعد تحميل الصفحة."; $("#msgLogout").hidden=false; } }, 7000);
+  mark(quick?"opened from saved copy":"waiting for session");
   let data=null; try{ ({ data } = await sb.auth.getSession()); }catch(e){}
+  window.mark && window.mark("session checked");
   clearTimeout(slow);
   $("#msgLogout").hidden=false;
   if(data && data.session){ if(inviteToken){ inviteToken=null; history.replaceState(null,"",location.pathname); } routeAccount(quick); return; }
