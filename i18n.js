@@ -86,6 +86,10 @@
     "الاسم واللقب": "Nom et prénom",
     "البطاقة التقنية للطباعة": "Fiche technique d'impression",
     "البطاقة التقنية": "Fiche technique",
+    "اتصل بالقسم التجاري": "Appeler le service commercial",
+    "القسم التجاري": "Service commercial",
+    "إغلاق": "Fermer",
+
     "رفع ملف التصميم (PDF · JPG · PNG · AI · PSD · DXF · EPS · SVG · CDR)": "Ajouter le fichier du design (PDF · JPG · PNG · AI · PSD · DXF · EPS · SVG · CDR)",
     "ارفع الشعار PNG أو JPG أو SVG. الأفضل PNG بخلفية شفافة.": "Ajoutez le logo en PNG, JPG ou SVG. Idéalement PNG à fond transparent.",
     "رفع الشعار PNG · JPG · SVG": "Ajouter le logo PNG · JPG · SVG",
@@ -520,6 +524,7 @@
   // dynamic sentences (numbers, names)
   const RULES = [
     [/^كود (.+) جاهز:$/, "Code de $1 prêt :"],
+    [/^اختر من تتصل بها بخصوص الزبون: (.+)$/, "Choisissez qui appeler au sujet du client : $1"],
     [/منذ (\d+) دقيقة/g, "il y a $1 min"],
     [/منذ (\d+) ساعة/g, "il y a $1 h"],
     [/منذ (\d+) يوم/g, "il y a $1 j"],

@@ -466,6 +466,22 @@ h3 .ic{color:var(--brand);margin-inline-end:6px}
 .sw-brown{background:#b07a45}.sw-white{background:#fff}
 .whchip .ic{width:15px;height:15px}
 label.btn .ic,button .ic{pointer-events:none}
+.combtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(13,34,56,.06)}
+.combtn>span:nth-child(2){flex:1;text-align:start}.combtn .chev{color:var(--muted)}
+.sheetov{position:fixed;inset:0;z-index:80;background:rgba(5,20,38,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .18s ease}
+.sheetov[hidden]{display:none!important}
+.sheet{width:100%;max-width:560px;background:#f6f9fc;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 50px rgba(2,14,30,.35);animation:sheetup .22s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.sheet .grab{width:44px;height:5px;border-radius:99px;background:#c9d5e1;margin:2px auto 12px}
+.sheet h3{margin:0 0 2px}
+.comrow{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:8px}
+.comrow .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#2a93d6,#0f5f9b);color:#fff;font-weight:800;font-size:1.1rem;flex:none}
+.comrow .who{flex:1;min-width:0}.comrow .who b{display:block}.comrow .who span{color:var(--muted);direction:ltr;display:inline-block;font-weight:600}
+.comrow .acts{display:flex;gap:6px}
+.comrow .acts a{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;text-decoration:none;color:#fff}
+.comrow .acts .call{background:linear-gradient(135deg,#2a93d6,#0f5f9b)}.comrow .acts .wa{background:linear-gradient(135deg,#25d366,#128c4a)}
+.comrow .acts .ic{width:20px;height:20px}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
 .shelf{background:var(--soft);border:1px solid var(--line);color:var(--ink)}.shelf span{color:var(--muted)}.shelf b{color:var(--navy)}
 .refrow{display:flex;flex-wrap:wrap;gap:8px}
 </style>
@@ -486,8 +502,18 @@ label.btn .ic,button .ic{pointer-events:none}
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
 <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke-width="2.6"/></symbol>
 <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
 </defs></svg>
+<div class="sheetov" id="comSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="comTitle">
+    <div class="grab" aria-hidden="true"></div>
+    <h3 id="comTitle">القسم التجاري</h3>
+    <p class="hint" id="comSub" style="margin:0 0 10px"></p>
+    <div id="comList"></div>
+    <button class="btn" type="button" data-closesheet="1" style="width:100%;margin-top:10px">إغلاق</button>
+  </div>
+</div>
 <div class="lock" id="lock" hidden>
   <button type="button" class="langbtn" data-no-tr onclick="setLang(window.LANG==='fr'?'ar':'fr')"></button>
   <div class="lockcard">
@@ -1078,6 +1104,7 @@ let selProd = null;
 function curProduct(c){ const ps=productsOf(c); return ps.find(p=>p.id===selProd) || ps[0] || null; }
 function curIndex(c){ const ds=c.designs||[]; const i=ds.findIndex(x=>x.current); return i>=0?i:Math.max(0,ds.length-1); }
 function renderDetail(c){
+  window.__curClient=c;
   const prods = productsOf(c);
   const p = curProduct(c);
   const designs = p ? (p.designs||[]) : [];
@@ -1136,6 +1163,7 @@ function renderDetail(c){
         ${[c.type,c.wilaya].filter(Boolean).length?`<p class="idsub">${[c.type,c.wilaya].filter(Boolean).map(esc).join(" · ")}</p>`:""}
         ${(()=>{ const w=whOf(c); return w ? `<a class="whchip" href="#w-${esc(w.id)}"><span>غير مباشر · عن طريق تاجر الجملة</span><b>${esc(w.name)}</b>${w.phone&&seesContact()?`<span class="ltr"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>${esc(w.phone)}</span>`:""}</a>` : (c.source==="direct"&&seesContact()?`<span class="directchip">زبون مباشر</span>`:""); })()}
         ${!seesContact()?"":mapHref(c)?`<a class="gobtn" href="${esc(mapHref(c))}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg>الذهاب إلى الزبون${hasExactMap(c)?"":" (بحث بالعنوان)"}</a>`:(canEdit()?`<button class="btn small" type="button" data-addmap="1"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>أضف موقع الزبون</button>`:"")}
+        ${commercials().length?`<button class="combtn" type="button" data-commercials="1"><span class="icirc sm"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span>اتصل بالقسم التجاري</span><svg class="ic chev" aria-hidden="true"><use href="#i-up"/></svg></button>`:""}
         <div class="factions">
           ${logo?`<button class="btn small" type="button" data-dl-logo="1">تحميل الشعار</button>`:""}
           ${canEdit()?`<button class="btn small" type="button" id="editBtn">تعديل الزبون</button>`:""}
@@ -2315,6 +2343,28 @@ function setBoard(v){
   document.querySelectorAll("#boardSeg .seg").forEach(b=>{ const on=b.dataset.board===v; b.classList.toggle("on",on); b.setAttribute("aria-checked",on); });
 }
 $("#boardSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-board]"); if(!b||b.disabled) return; setBoard($("#p-board").value===b.dataset.board?"":b.dataset.board); });
+/* ---------- commercial team (bottom sheet on the client page) ---------- */
+function commercials(){ return ((window.ETG_CONFIG||{}).COMMERCIALS||[]).filter(x=>x&&x.name&&x.phone); }
+function openCommercials(c){
+  const list=commercials(); if(!list.length) return;
+  $("#comSub").textContent = "اختر من تتصل بها بخصوص الزبون: "+(c.name||"");
+  const msg=encodeURIComponent("السلام عليكم، بخصوص الزبون: "+(c.name||"")+(c.wilaya?" ("+c.wilaya+")":""));
+  $("#comList").innerHTML = list.map(x=>{ const n=waNum(x.phone||""); return `<div class="comrow">
+    <span class="av">${esc((x.name||"?").trim().charAt(0))}</span>
+    <span class="who"><b>${esc(x.name)}</b>${x.phone?`<span>${esc(x.phone)}</span>`:""}</span>
+    <span class="acts">${x.phone?`<a class="call" href="tel:${esc(String(x.phone).replace(/\s+/g,""))}" aria-label="اتصال بـ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></a>
+      <a class="wa" href="https://wa.me/${esc(n)}?text=${msg}" target="_blank" rel="noopener" aria-label="واتساب ${esc(x.name)}"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>`:""}</span></div>`; }).join("");
+  $("#comSheet").hidden=false;
+}
+function closeSheet(){ $("#comSheet").hidden=true; }
+$("#comSheet").addEventListener("click", e=>{ if(e.target.id==="comSheet"||e.target.closest("[data-closesheet]")) closeSheet(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("#comSheet").hidden) closeSheet(); });
+(()=>{ let y0=null; const sh=$("#comSheet .sheet");
+  sh.addEventListener("touchstart", e=>{ y0=e.touches[0].clientY; }, {passive:true});
+  sh.addEventListener("touchmove", e=>{ if(y0==null) return; const dy=e.touches[0].clientY-y0; if(dy>0) sh.style.transform=`translateY(${dy}px)`; }, {passive:true});
+  sh.addEventListener("touchend", e=>{ const dy=(e.changedTouches[0].clientY-(y0||0)); sh.style.transform=""; y0=null; if(dy>90) closeSheet(); });
+})();
+main.addEventListener("click", e=>{ if(e.target.closest("[data-commercials]")){ const c=(window.__curClient||null); if(c) openCommercials(c); } });
 /* ---------- product catalog ---------- */
 let catalog = null;
 async function loadCatalog(force){
